@@ -1,0 +1,113 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors, status_badge %}
+{% block title %}Application #{{ application.id }} — PlacementPro{% endblock %}
+{% block page_title %}Application review{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ application.student.user.full_name }} &middot; {{ application.drive.job_role }} at {{ application.drive.company.name }}</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications') }}"><i class="bi bi-arrow-left me-1"></i>All applications</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.student_profile', profile_id=application.student.id) }}"><i class="bi bi-person-badge me-1"></i>Student profile</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="application-summary">
+        <span class="company-logo">{{ application.drive.company.name[:2]|upper }}</span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h5 class="mb-0 fw-bold">{{ application.drive.job_role }}</h5>
+            {{ status_badge(application.status) }}
+          </div>
+          <div class="text-muted small mt-1">{{ application.drive.company.name }} &middot; {{ application.drive.package_label }} &middot; {{ application.drive.location or 'Multiple locations' }}</div>
+        </div>
+      </div>
+      <div class="panel-body border-top">
+        <div class="meta-grid">
+          <div class="meta-box"><span>Applied on</span><b>{{ application.applied_at|datetimefmt }}</b></div>
+          <div class="meta-box"><span>Last updated</span><b>{{ application.status_updated_at|datetimefmt }}</b></div>
+          <div class="meta-box"><span>Current status</span><b>{{ application.status.value }}</b></div>
+          <div class="meta-box"><span>Updated by</span><b>{{ application.updated_by.full_name if application.updated_by else '—' }}</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-arrow-repeat me-2 text-primary"></i>Update selection stage</h5><p class="text-muted">Status changes create a history entry and notify the student.</p></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row align-items-start">
+            <div class="col-md-5">{{ field(form.status) }}</div>
+            <div class="col-md-7">{{ field(form.remarks, placeholder="Optional remarks visible to the student") }}</div>
+          </div>
+          <div class="d-flex justify-content-end">
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-clock-history me-2 text-primary"></i>Status history</h5></div>
+      <div class="panel-body">
+        <div class="timeline">
+          {% for entry in application.history|reverse %}
+            <div class="timeline-item {{ 'latest' if loop.first }}">
+              <span class="timeline-dot"></span>
+              <div class="timeline-date">{{ entry.changed_at|datetimefmt }}</div>
+              <div class="timeline-title">{{ entry.status.value }}{% if entry.changed_by %} <span class="text-muted fw-normal small">by {{ entry.changed_by.full_name }}</span>{% endif %}</div>
+              {% if entry.remarks %}<div class="timeline-remark">{{ entry.remarks }}</div>{% endif %}
+            </div>
+          {% else %}
+            <div class="small text-muted">No status history entries.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-person me-2 text-primary"></i>Student</h5></div>
+      <div class="panel-body">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="avatar avatar-lg">{{ application.student.user.full_name|initials }}</span>
+          <div class="min-w-0">
+            <div class="fw-bold">{{ application.student.user.full_name }}</div>
+            <div class="small text-muted text-truncate">{{ application.student.user.email }}</div>
+            <div class="mt-1"><span class="badge badge-soft-primary">{{ application.student.branch or 'Branch not set' }}</span></div>
+          </div>
+        </div>
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">USN</span><span class="value">{{ application.student.usn or '—' }}</span></div>
+          <div class="detail-row"><span class="label">CGPA</span><span class="value">{{ application.student.cgpa if application.student.cgpa is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">10th / 12th</span><span class="value">{{ application.student.tenth_percentage if application.student.tenth_percentage is not none else '—' }} / {{ application.student.twelfth_percentage if application.student.twelfth_percentage is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Backlogs</span><span class="value">{{ application.student.active_backlogs }} / {{ application.student.previous_backlogs }}</span></div>
+          <div class="detail-row"><span class="label">Graduation year</span><span class="value">{{ application.student.graduation_year or '—' }}</span></div>
+          <div class="detail-row"><span class="label">Skills</span><span class="value">{{ application.student.all_skill_names|join(', ') or '—' }}</span></div>
+        </div>
+        {% if application.student.active_resume %}
+          <a class="btn btn-soft btn-sm w-100 mt-3" href="{{ url_for('student.download_resume', resume_id=application.student.active_resume.id, portal='staff') }}"><i class="bi bi-download me-1"></i>Download resume</a>
+        {% else %}
+          <div class="alert alert-warning small mt-3 mb-0">No active resume uploaded.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-briefcase me-2 text-primary"></i>Drive</h6></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">Role</span><span class="value">{{ application.drive.job_role }}</span></div>
+          <div class="detail-row"><span class="label">Package</span><span class="value">{{ application.drive.package_label }}</span></div>
+          <div class="detail-row"><span class="label">Status</span><span class="value">{{ application.drive.status_label }}</span></div>
+          <div class="detail-row"><span class="label">Deadline</span><span class="value">{{ application.drive.application_deadline|datefmt }}</span></div>
+          <div class="detail-row"><span class="label">Branches</span><span class="value">{{ application.drive.branch_names|join(', ') }}</span></div>
+        </div>
+        <a class="btn btn-soft btn-sm w-100 mt-3" href="{{ url_for('manage.drive_eligible_students', drive_id=application.drive.id) }}">Eligibility review</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

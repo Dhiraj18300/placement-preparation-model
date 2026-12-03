@@ -1,0 +1,65 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Attempt History — PlacementPro{% endblock %}
+{% block page_title %}Attempt history{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Every aptitude attempt, including expired tests, with scores and review links.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('aptitude.index') }}"><i class="bi bi-plus-lg me-1"></i>New test</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid mb-3">
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-purple"><i class="bi bi-journal-check"></i></span>
+    <div><div class="stat-value">{{ stats.attempts }}</div><div class="stat-label">Completed attempts</div></div>
+  </div>
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-blue"><i class="bi bi-graph-up"></i></span>
+    <div><div class="stat-value">{{ stats.average }}%</div><div class="stat-label">Average percentage</div></div>
+  </div>
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-green"><i class="bi bi-trophy"></i></span>
+    <div><div class="stat-value">{{ stats.best }}%</div><div class="stat-label">Personal best</div></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-clock-history me-2 text-primary"></i>All attempts</h5></div>
+  {% if attempts %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Test</th><th>Category</th><th>Started</th><th>Submitted</th><th>Score</th><th>Percentage</th><th>Status</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for attempt in attempts %}
+            <tr>
+              <td><span class="table-title">{{ attempt.test.title }}</span></td>
+              <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+              <td class="text-muted">{{ attempt.started_at|datetimefmt }}</td>
+              <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+              <td>
+                {% if attempt.status == 'In Progress' %}<span class="text-muted">—</span>
+                {% else %}{{ attempt.score }}/{{ attempt.total_questions }}{% endif %}
+              </td>
+              <td>
+                {% if attempt.percentage is not none %}
+                  <span class="fw-bold {{ 'text-success' if attempt.percentage_value >= 70 else ('text-danger' if attempt.percentage_value < 40 else 'text-warning') }}">{{ attempt.percentage_value }}%</span>
+                {% else %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td><span class="badge badge-soft-{{ 'success' if attempt.status == 'Completed' else ('warning' if attempt.status == 'Expired' else 'info') }}">{{ attempt.status }}</span></td>
+              <td class="text-end">
+                {% if attempt.is_completed %}
+                  <a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.result', attempt_id=attempt.id) }}">Review</a>
+                {% else %}
+                  <a class="btn btn-primary btn-sm" href="{{ url_for('aptitude.take_test', attempt_id=attempt.id) }}">Resume</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-lightbulb', 'No attempts yet', 'Start a timed aptitude test to build your attempt history and readiness score.', url_for('aptitude.index'), 'Browse tests') }}
+  {% endif %}
+</div>
+{% endblock %}

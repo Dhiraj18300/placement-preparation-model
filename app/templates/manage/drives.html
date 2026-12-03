@@ -1,0 +1,111 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Placement Drives — PlacementPro{% endblock %}
+{% block page_title %}Placement drives{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Create, publish and close drives. Publishing sends notifications to eligible students.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('manage.drive_new') }}"><i class="bi bi-plus-lg me-1"></i>New drive</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-4">
+      <label class="form-label">Search</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Company, role or location">
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <label class="form-label">Company</label>
+      <select class="form-select form-select-sm" name="company_id">
+        <option value="">All companies</option>
+        {% for company in companies %}<option value="{{ company.id }}" {{ 'selected' if company_id == company.id }}>{{ company.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Status</label>
+      <select class="form-select form-select-sm" name="status">
+        <option value="">All statuses</option>
+        {% for status in statuses %}<option value="{{ status.value }}" {{ 'selected' if status_filter == status.value }}>{{ status.value }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('manage.drives') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-briefcase me-2 text-primary"></i>All drives</h5><span class="badge badge-soft-secondary">{{ pagination.total }} drive(s)</span></div>
+  {% if drives %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Drive</th><th>Package</th><th>Window</th><th>Status</th><th>Applicants</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for drive in drives %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="company-logo">{{ drive.company.name[:2]|upper }}</span>
+                  <div>
+                    <div class="table-title">{{ drive.job_role }}</div>
+                    <div class="table-sub">{{ drive.company.name }} &middot; {{ drive.branch_names|join(', ') }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="fw-semibold">{{ drive.package_label }}</td>
+              <td>
+                <div class="small">{{ drive.application_open_date|datefmt }}</div>
+                <div class="table-sub">to {{ drive.application_deadline|datefmt }}</div>
+              </td>
+              <td>
+                <span class="badge badge-soft-{{ drive_status_class(drive.status) }}">{{ drive.status_label }}</span>
+                {% if drive.is_expired %}<div class="table-sub text-danger">Deadline passed</div>{% endif %}
+              </td>
+              <td><span class="badge badge-soft-info">{{ drive.applications|length }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-icon" href="{{ url_for('manage.drive_eligible_students', drive_id=drive.id) }}" title="Eligible students"><i class="bi bi-people"></i></a>
+                  <a class="btn btn-icon" href="{{ url_for('manage.drive_edit', drive_id=drive.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                  {% if drive.status.value != 'Published' and not drive.is_expired %}
+                    <form method="post" action="{{ url_for('manage.drive_status', drive_id=drive.id) }}" data-confirm="Publish this drive and notify eligible students?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="publish">
+                      <button class="btn btn-icon text-success" type="submit" title="Publish"><i class="bi bi-broadcast"></i></button>
+                    </form>
+                  {% endif %}
+                  {% if drive.status.value == 'Published' %}
+                    <form method="post" action="{{ url_for('manage.drive_status', drive_id=drive.id) }}" data-confirm="Close this drive? Students will no longer be able to apply.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="close">
+                      <button class="btn btn-icon text-warning" type="submit" title="Close"><i class="bi bi-lock"></i></button>
+                    </form>
+                  {% endif %}
+                  {% if drive.status.value == 'Published' and drive.is_expired %}
+                    <form method="post" action="{{ url_for('manage.drive_status', drive_id=drive.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="draft">
+                      <button class="btn btn-icon" type="submit" title="Move to draft"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </form>
+                  {% endif %}
+                  {% if not drive.applications %}
+                    <form method="post" action="{{ url_for('manage.drive_delete', drive_id=drive.id) }}" data-confirm="Delete this drive? This cannot be undone.">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-briefcase', 'No placement drives found', 'Create a drive, add eligibility criteria and publish it when ready.', url_for('manage.drive_new'), 'Create a drive') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}My Profile — PlacementPro{% endblock %}
+{% block page_title %}My profile{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Keep your academic details accurate — the eligibility engine uses this data for every drive.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('student.resume') }}"><i class="bi bi-file-earmark-person me-1"></i>Resume</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header">
+        <div><h5><i class="bi bi-person-badge me-2 text-primary"></i>Profile details</h5><p class="text-muted">Fields marked with * are mandatory for applications.</p></div>
+      </div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-person"></i>Account information</div>
+            <div class="row">
+              <div class="col-md-6">{{ field(form.full_name) }}</div>
+              <div class="col-md-6">{{ field(form.email, placeholder="you@college.edu") }}</div>
+              <div class="col-md-6">{{ field(form.phone, placeholder="+91 98765 43210") }}</div>
+              <div class="col-md-6">{{ field(form.college_name, placeholder="Your college name") }}</div>
+              <div class="col-md-6">{{ field(form.usn, placeholder="University seat number") }}</div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-mortarboard"></i>Academic details</div>
+            <div class="row">
+              <div class="col-md-6">{{ field(form.branch) }}</div>
+              <div class="col-md-6">{{ field(form.graduation_year, placeholder="e.g. 2027") }}</div>
+              <div class="col-md-6">{{ field(form.cgpa) }}</div>
+              <div class="col-md-6">{{ field(form.tenth_percentage) }}</div>
+              <div class="col-md-6">{{ field(form.twelfth_percentage) }}</div>
+              <div class="col-md-6"></div>
+              <div class="col-md-6">{{ field(form.active_backlogs) }}</div>
+              <div class="col-md-6">{{ field(form.previous_backlogs) }}</div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-tools"></i>Skills</div>
+            <div class="row">
+              <div class="col-md-6">{{ field(form.technical_skills, placeholder="DBMS, Operating Systems, SQL") }}</div>
+              <div class="col-md-6">{{ field(form.programming_languages, placeholder="Python, Java, C++") }}</div>
+            </div>
+            <div class="soft-note"><i class="bi bi-info-circle me-1"></i>Skills are matched case-insensitively against drive requirements. Add the skills you can confidently discuss in an interview.</div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-soft" href="{{ url_for('student.dashboard') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="profile-hero">
+        <span class="avatar avatar-lg">{{ current_user.full_name|initials }}</span>
+        <div class="min-w-0">
+          <h5 class="profile-name">{{ current_user.full_name }}</h5>
+          <div class="profile-meta">{{ current_user.email }}</div>
+          <div class="mt-1"><span class="badge badge-soft-primary">{{ current_user.role_label }}</span></div>
+        </div>
+      </div>
+      <div class="panel-body pt-0">
+        <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Profile completion</span><span class="fw-bold">{{ profile.profile_completion }}%</span></div>
+        <div class="progress"><div class="progress-bar progress-blue" style="width: {{ profile.profile_completion }}%"></div></div>
+        {% if profile.missing_profile_fields %}
+          <div class="section-title-sm mt-3">Missing information</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for item in profile.missing_profile_fields %}<span class="chip chip-red">{{ item }}</span>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-lightbulb me-2 text-primary"></i>Why this matters</h6></div>
+      <div class="panel-body small text-muted">
+        <p class="mb-2">The portal evaluates every drive against your saved profile:</p>
+        <ul class="ps-3 mb-0">
+          <li>CGPA and branch</li>
+          <li>Active and previous backlogs</li>
+          <li>10th and 12th percentages</li>
+          <li>Graduation year</li>
+          <li>Required technical skills</li>
+        </ul>
+        <div class="divider-soft"></div>
+        <p class="mb-0">Missing values fail the corresponding criterion, so complete every field.</p>
+      </div>
+    </div>
+
+    <div class="help-panel">
+      <h6><i class="bi bi-shield-check me-1"></i>Data privacy</h6>
+      <p class="mb-0">Your academic details are visible only to you and authorised placement staff. Resumes are stored privately and served through permission-checked downloads.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

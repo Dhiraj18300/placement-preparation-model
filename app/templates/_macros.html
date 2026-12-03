@@ -1,0 +1,66 @@
+{% macro field(f, placeholder='', help=None) %}
+  {% set field_type = f.type %}
+  {% if field_type == 'BooleanField' %}
+    <div class="form-check form-switch mb-3">
+      {{ f(class="form-check-input") }}
+      {{ f.label(class="form-check-label") }}
+      {% if f.description %}<div class="form-text">{{ f.description }}</div>{% endif %}
+      {% for error in f.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    </div>
+  {% else %}
+    <div class="mb-3">
+      {{ f.label(class="form-label") }}
+      {% if field_type == 'SelectField' %}
+        {{ f(class="form-select" + (" is-invalid" if f.errors else "")) }}
+      {% elif field_type == 'SelectMultipleField' %}
+        {{ f(class="form-select" + (" is-invalid" if f.errors else ""), size="8") }}
+      {% elif field_type == 'FileField' %}
+        {{ f(class="form-control" + (" is-invalid" if f.errors else "")) }}
+      {% elif field_type == 'TextAreaField' %}
+        {{ f(class="form-control" + (" is-invalid" if f.errors else ""), rows="4", placeholder=placeholder) }}
+      {% else %}
+        {{ f(class="form-control" + (" is-invalid" if f.errors else ""), placeholder=placeholder) }}
+      {% endif %}
+      {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+      {% if f.description and not help %}<div class="form-text">{{ f.description }}</div>{% endif %}
+      {% for error in f.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro form_errors(form) %}
+  {% if form.csrf_token and form.csrf_token.errors %}
+    <div class="alert alert-danger py-2"><i class="bi bi-shield-exclamation me-2"></i>Your form session expired. Refresh the page and try again.</div>
+  {% endif %}
+{% endmacro %}
+
+{% macro stat_card(label, value, icon, tone='blue', hint='', link=None) %}
+  {% if link %}<a class="stat-card text-decoration-none" href="{{ link }}">{% else %}<div class="stat-card">{% endif %}
+    <div class="stat-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></div>
+    <div class="stat-body">
+      <div class="stat-value">{{ value }}</div>
+      <div class="stat-label">{{ label }}</div>
+      {% if hint %}<div class="stat-hint">{{ hint }}</div>{% endif %}
+    </div>
+  {% if link %}</a>{% else %}</div>{% endif %}
+{% endmacro %}
+
+{% macro empty_state(icon, title, text, action_url=None, action_label=None) %}
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi {{ icon }}"></i></div>
+    <h5>{{ title }}</h5>
+    <p>{{ text }}</p>
+    {% if action_url and action_label %}
+      <a href="{{ action_url }}" class="btn btn-primary btn-sm">{{ action_label }}</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+  <span class="badge badge-soft-{{ app_status_class(status) }}">{{ status.value if status.value is defined else status }}</span>
+{% endmacro %}
+
+{% macro difficulty_badge(level) %}
+  {% set tone = 'success' if level == 'Easy' else ('warning' if level == 'Medium' else 'danger') %}
+  <span class="badge badge-soft-{{ tone }}">{{ level }}</span>
+{% endmacro %}

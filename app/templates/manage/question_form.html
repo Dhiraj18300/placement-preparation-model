@@ -1,0 +1,70 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit question' if question else 'Add question' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit aptitude question' if question else 'Add aptitude question' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Questions are shown in timed tests; the correct answer and explanation are only revealed after submission.</p>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-patch-question me-2 text-primary"></i>Question details</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-6">{{ field(form.category) }}</div>
+            <div class="col-md-3">{{ field(form.difficulty) }}</div>
+            <div class="col-md-3">{{ field(form.correct_option) }}</div>
+          </div>
+          {{ field(form.question_text, placeholder="Enter the full question") }}
+          <div class="form-section-title"><i class="bi bi-list-ol"></i>Options</div>
+          <div class="row">
+            <div class="col-md-6">{{ field(form.option_a, placeholder="Option A") }}</div>
+            <div class="col-md-6">{{ field(form.option_b, placeholder="Option B") }}</div>
+            <div class="col-md-6">{{ field(form.option_c, placeholder="Option C") }}</div>
+            <div class="col-md-6">{{ field(form.option_d, placeholder="Option D") }}</div>
+          </div>
+          {{ field(form.explanation, placeholder="Explain why the correct option is right (shown in result review)") }}
+          {{ field(form.is_active) }}
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a class="btn btn-soft" href="{{ url_for('manage.questions') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if question %}
+      <div class="panel mb-3">
+        <div class="panel-header"><h6><i class="bi bi-info-circle me-2 text-primary"></i>Usage</h6></div>
+        <div class="panel-body">
+          <div class="metric-row"><span class="metric-label">Used in tests</span><span class="metric-value">{{ used_in_tests }}</span></div>
+          <div class="metric-row"><span class="metric-label">Answer records</span><span class="metric-value">{{ answered }}</span></div>
+          {% if used_in_tests or answered %}
+            <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-lock me-1"></i>This question is referenced and cannot be deleted. Deactivate it instead.</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="help-panel mb-3">
+      <h6><i class="bi bi-lightbulb me-1"></i>Writing good questions</h6>
+      <ul>
+        <li>Test one concept per question.</li>
+        <li>Keep options similar in length and style.</li>
+        <li>Avoid trick wording and “all of the above”.</li>
+        <li>Add an explanation for every question.</li>
+        <li>Use Technical MCQ only for core CS concepts.</li>
+      </ul>
+    </div>
+    {% if question %}
+      <form method="post" action="{{ url_for('manage.question_delete', question_id=question.id) }}" data-confirm="Delete this question? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-soft text-danger w-100" type="submit"><i class="bi bi-trash3 me-1"></i>Delete question</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

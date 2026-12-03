@@ -1,0 +1,65 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Students — PlacementPro{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Browse active student profiles, academic details and preparation activity.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications_export') }}"><i class="bi bi-download me-1"></i>Export applications</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label">Search</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Name, email, USN or college">
+      </div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Branch</label>
+      <select class="form-select form-select-sm" name="branch">
+        <option value="">All branches</option>
+        {% for option in branches %}<option value="{{ option }}" {{ 'selected' if branch == option }}>{{ option }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-4 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('manage.students') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-people me-2 text-primary"></i>Active student directory</h5><span class="badge badge-soft-secondary">{{ pagination.total }} student(s)</span></div>
+  {% if students %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Backlogs</th><th>Graduation</th><th>Applications</th><th>Resume</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for profile in students %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ profile.user.full_name|initials }}</span>
+                  <div><div class="person-name">{{ profile.user.full_name }}</div><div class="person-email">{{ profile.usn or profile.user.email }}</div></div>
+                </div>
+              </td>
+              <td>{% if profile.branch %}<span class="category-pill">{{ profile.branch }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              <td>{{ profile.cgpa if profile.cgpa is not none else '—' }}</td>
+              <td>{{ profile.active_backlogs }} / {{ profile.previous_backlogs }}</td>
+              <td>{{ profile.graduation_year or '—' }}</td>
+              <td><span class="badge badge-soft-info">{{ profile.applications|length }}</span></td>
+              <td>{% if profile.active_resume %}<span class="chip chip-green"><i class="bi bi-check2"></i>Uploaded</span>{% else %}<span class="chip chip-red">Missing</span>{% endif %}</td>
+              <td class="text-end"><a class="btn btn-soft btn-sm" href="{{ url_for('manage.student_profile', profile_id=profile.id) }}">View profile</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-people', 'No students found', 'Try another branch or clear the search.', url_for('manage.students'), 'Clear filters') }}
+  {% endif %}
+</div>
+{% endblock %}

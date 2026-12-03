@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Create student account — PlacementPro{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <a class="brand brand-light" href="{{ url_for('main.index') }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="40" height="40">
+      <span>Placement<span class="brand-accent">Pro</span></span>
+    </a>
+    <div>
+      <span class="hero-badge mb-4" style="background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); color: #bfdbfe;"><i class="bi bi-mortarboard"></i> Student registration</span>
+      <h2>Start your placement preparation with a complete profile.</h2>
+      <p class="mt-3">Your academic details power the eligibility checker and readiness analytics. You can update everything later.</p>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-person-check"></i></span>
+        <div><b>One profile, every drive</b><span>Reuse your CGPA, branch, skills and resume across applications.</span></div>
+      </div>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-stopwatch"></i></span>
+        <div><b>Practice at your pace</b><span>Timed aptitude tests and coding practice available any time.</span></div>
+      </div>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-lock"></i></span>
+        <div><b>Private by design</b><span>Resumes are stored outside public folders and access is authorised.</span></div>
+      </div>
+    </div>
+    <div class="small" style="color: rgba(255,255,255,.35)">PlacementPro &middot; Third-year engineering mini project</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card" style="width: min(100%, 470px)">
+      <a class="brand brand-dark d-lg-none mb-4" href="{{ url_for('main.index') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="36" height="36">
+        <span>Placement<span class="brand-accent">Pro</span></span>
+      </a>
+      <h1>Create your account</h1>
+      <p class="auth-sub mb-4">Student accounts are free. TPO accounts are created by the administrator.</p>
+
+      {% include "_flash.html" %}
+      {% from "_macros.html" import field, form_errors %}
+      {{ form_errors(form) }}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.full_name, placeholder="Your full name") }}
+        {{ field(form.email, placeholder="you@college.edu") }}
+        {{ field(form.password, placeholder="Create a strong password") }}
+        {{ field(form.confirm_password, placeholder="Re-enter password") }}
+        <div class="help-panel mb-4">
+          <h6>Password requirements</h6>
+          At least 8 characters with an uppercase letter, a lowercase letter and a number.
+        </div>
+        {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+      </form>
+      <div class="text-center small text-muted mt-3">
+        Already registered? <a href="{{ url_for('auth.login', portal='student') }}" class="fw-semibold text-decoration-none">Sign in</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Aptitude Practice — PlacementPro{% endblock %}
+{% block page_title %}Aptitude practice{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Timed tests across quantitative aptitude, logical reasoning, verbal ability and technical knowledge. Correct answers stay hidden until you submit.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.history') }}"><i class="bi bi-clock-history me-1"></i>Attempt history</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid mb-3">
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-purple"><i class="bi bi-journal-check"></i></span>
+    <div><div class="stat-value">{{ stats.attempts }}</div><div class="stat-label">Tests completed</div></div>
+  </div>
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-blue"><i class="bi bi-graph-up"></i></span>
+    <div><div class="stat-value">{{ stats.average }}%</div><div class="stat-label">Average score</div></div>
+  </div>
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-green"><i class="bi bi-trophy"></i></span>
+    <div><div class="stat-value">{{ stats.best }}%</div><div class="stat-label">Best score</div></div>
+  </div>
+  <div class="panel panel-body d-flex align-items-center gap-3">
+    <span class="icon-circle tone-orange"><i class="bi bi-lightning"></i></span>
+    <div><div class="stat-value">{{ profile.profile_completion }}%</div><div class="stat-label">Profile completion</div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for category, tests in grouped_tests.items() %}
+    <div class="col-md-6">
+      <div class="category-card">
+        <div class="category-head">
+          <span class="icon-circle tone-{{ ['blue','purple','teal','orange'][loop.index0 % 4] }}"><i class="bi {{ 'bi-calculator' if category == 'Quantitative Aptitude' else ('bi-diagram-3' if category == 'Logical Reasoning' else ('bi-chat-square-text' if category == 'Verbal Ability' else 'bi-cpu')) }}"></i></span>
+          <div>
+            <h5>{{ category }}</h5>
+            <p class="text-muted">{{ tests|length }} active test(s)</p>
+          </div>
+        </div>
+        {% if tests %}
+          {% for test in tests %}
+            <div class="test-row">
+              <div class="min-w-0">
+                <div class="test-name text-truncate">{{ test.title }}</div>
+                <div class="test-meta"><i class="bi bi-patch-question me-1"></i>{{ test.question_count }} questions &middot; <i class="bi bi-clock me-1"></i>{{ test.duration_minutes }} min</div>
+              </div>
+              <form method="post" action="{{ url_for('aptitude.start_test', test_id=test.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-primary btn-sm" type="submit">{{ 'Start / resume' if not recent_attempts else 'Start' }}</button>
+              </form>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="p-3 small text-muted">No active tests in this category yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="panel mt-3">
+  <div class="panel-header">
+    <div><h5><i class="bi bi-clock-history me-2 text-primary"></i>Recent attempts</h5><p class="text-muted">Open any completed attempt for a full answer review.</p></div>
+    <a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.history') }}">Full history</a>
+  </div>
+  {% if recent_attempts %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Test</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for attempt in recent_attempts %}
+            <tr>
+              <td><span class="table-title">{{ attempt.test.title }}</span></td>
+              <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+              <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+              <td><span class="fw-bold {{ 'text-success' if attempt.percentage_value >= 70 else ('text-danger' if attempt.percentage_value < 40 else 'text-warning') }}">{{ attempt.percentage_value }}%</span></td>
+              <td><span class="badge badge-soft-{{ 'success' if attempt.status == 'Completed' else 'warning' }}">{{ attempt.status }}</span></td>
+              <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+              <td class="text-end"><a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.result', attempt_id=attempt.id) }}">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-lightbulb', 'No tests attempted yet', 'Choose a test from the categories above. Each attempt is timed and evaluated on the server.') }}
+  {% endif %}
+</div>
+
+<div class="panel mt-3">
+  <div class="panel-header"><h5><i class="bi bi-bar-chart-line me-2 text-primary"></i>Category performance</h5></div>
+  <div class="panel-body">
+    <div class="chart-box chart-box-sm"><canvas id="categoryChart" aria-label="Category performance chart" role="img"></canvas></div>
+    <div class="small text-muted mt-2">Averages are based only on completed attempts. No score is shown for categories you have not attempted yet.</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const canvas = document.getElementById('categoryChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const labels = {{ performance|map(attribute='category')|list|tojson }};
+    const values = {{ performance|map(attribute='average')|list|tojson }};
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Average %',
+          data: values,
+          backgroundColor: ['#2563eb', '#7c3aed', '#0d9488', '#ea580c'],
+          borderRadius: 6,
+          maxBarThickness: 42
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef2f8' } },
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state, difficulty_badge %}
+{% block title %}Coding Questions — PlacementPro{% endblock %}
+{% block page_title %}Coding questions{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Maintain the coding practice library. Problems with bookmarks or completions cannot be deleted.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('manage.coding_question_new') }}"><i class="bi bi-plus-lg me-1"></i>Add problem</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label">Search title</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Problem title">
+      </div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Difficulty</label>
+      <select class="form-select form-select-sm" name="difficulty">
+        <option value="">All</option>
+        {% for item in difficulties %}<option value="{{ item }}" {{ 'selected' if difficulty == item }}>{{ item }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Topic</label>
+      <select class="form-select form-select-sm" name="topic">
+        <option value="">All</option>
+        {% for item in topics %}<option value="{{ item }}" {{ 'selected' if topic == item }}>{{ item }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('manage.coding_questions') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-code-square me-2 text-primary"></i>Problem library</h5><span class="badge badge-soft-secondary">{{ pagination.total }} problem(s)</span></div>
+  {% if questions %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Problem</th><th>Topic</th><th>Difficulty</th><th>Bookmarks</th><th>Completions</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for question in questions %}
+            <tr>
+              <td>
+                <div class="table-title">{{ question.title }}</div>
+                <div class="table-sub">ID #{{ question.id }}{% if question.practice_url %} &middot; <a href="{{ question.practice_url }}" target="_blank" rel="noopener noreferrer">practice link</a>{% endif %}</div>
+              </td>
+              <td><span class="category-pill">{{ question.topic }}</span></td>
+              <td>{{ difficulty_badge(question.difficulty) }}</td>
+              <td>{{ question.bookmarks|length }}</td>
+              <td>{{ question.completions|length }}</td>
+              <td><span class="badge {{ 'badge-soft-success' if question.is_active else 'badge-soft-secondary' }}">{{ 'Active' if question.is_active else 'Inactive' }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-icon" href="{{ url_for('manage.coding_question_edit', question_id=question.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('manage.coding_question_delete', question_id=question.id) }}" data-confirm="Delete this coding question? Problems with student activity cannot be deleted.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-code-slash', 'No coding questions found', 'Add practice problems with descriptions, samples and external links.', url_for('manage.coding_question_new'), 'Add problem') }}
+  {% endif %}
+</div>
+{% endblock %}

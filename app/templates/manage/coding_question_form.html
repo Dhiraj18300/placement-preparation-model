@@ -1,0 +1,68 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit coding problem' if question else 'Add coding problem' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit coding problem' if question else 'Add coding problem' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Provide enough detail for students to practise externally, then mark completion in the portal.</p>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-code-square me-2 text-primary"></i>Problem details</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-8">{{ field(form.title, placeholder="e.g. Two Sum") }}</div>
+            <div class="col-md-4">{{ field(form.difficulty) }}</div>
+            <div class="col-md-6">{{ field(form.topic) }}</div>
+            <div class="col-md-6">{{ field(form.practice_url, placeholder="https://leetcode.com/problems/two-sum/") }}</div>
+          </div>
+          {{ field(form.description, placeholder="Explain the problem, constraints and expected approach") }}
+          <div class="row">
+            <div class="col-md-6">{{ field(form.input_format) }}</div>
+            <div class="col-md-6">{{ field(form.output_format) }}</div>
+            <div class="col-md-6">{{ field(form.sample_input) }}</div>
+            <div class="col-md-6">{{ field(form.sample_output) }}</div>
+          </div>
+          {{ field(form.is_active) }}
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a class="btn btn-soft" href="{{ url_for('manage.coding_questions') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if question %}
+      <div class="panel mb-3">
+        <div class="panel-header"><h6><i class="bi bi-activity me-2 text-primary"></i>Student activity</h6></div>
+        <div class="panel-body">
+          <div class="metric-row"><span class="metric-label">Bookmarks</span><span class="metric-value">{{ bookmark_count }}</span></div>
+          <div class="metric-row"><span class="metric-label">Completions</span><span class="metric-value">{{ completion_count }}</span></div>
+          {% if bookmark_count or completion_count %}
+            <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-lock me-1"></i>This problem has student activity and cannot be deleted. Deactivate it instead.</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="help-panel mb-3">
+      <h6><i class="bi bi-lightbulb me-1"></i>Problem quality</h6>
+      <ul>
+        <li>State constraints (input size, value range).</li>
+        <li>Include at least one sample input and output.</li>
+        <li>Link to a trusted practice platform.</li>
+        <li>Use topics consistently for analytics.</li>
+      </ul>
+    </div>
+    {% if question %}
+      <form method="post" action="{{ url_for('manage.coding_question_delete', question_id=question.id) }}" data-confirm="Delete this coding problem? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-soft text-danger w-100" type="submit"><i class="bi bi-trash3 me-1"></i>Delete problem</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

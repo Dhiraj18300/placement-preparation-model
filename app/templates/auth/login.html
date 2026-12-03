@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Sign in — PlacementPro{% endblock %}
+{% block body %}
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <a class="brand brand-light" href="{{ url_for('main.index') }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="40" height="40">
+      <span>Placement<span class="brand-accent">Pro</span></span>
+    </a>
+    <div>
+      <span class="hero-badge mb-4" style="background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.15); color: #bfdbfe;"><i class="bi bi-shield-check"></i> Role-based placement workspace</span>
+      <h2>Everything you need to move from preparation to placement.</h2>
+      <p class="mt-3">One secure portal built for students, placement officers and administrators.</p>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-check2-circle"></i></span>
+        <div><b>Backend eligibility engine</b><span>Every criterion checked against your academic profile.</span></div>
+      </div>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-graph-up-arrow"></i></span>
+        <div><b>Actionable readiness insights</b><span>Aptitude, reasoning, technical and coding progress in one score.</span></div>
+      </div>
+      <div class="auth-feature">
+        <span class="icon-tile"><i class="bi bi-send-check"></i></span>
+        <div><b>Transparent application tracking</b><span>Follow every stage with a complete status history.</span></div>
+      </div>
+    </div>
+    <div class="small" style="color: rgba(255,255,255,.35)">Smart Placement Preparation &amp; Opportunity Management Portal</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="brand brand-dark d-lg-none mb-4" href="{{ url_for('main.index') }}">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="36" height="36">
+        <span>Placement<span class="brand-accent">Pro</span></span>
+      </a>
+      <div class="portal-switch mb-4" role="tablist" aria-label="Choose sign-in portal">
+        <a class="portal-option {{ 'is-active' if portal == 'student' }}" href="{{ url_for('auth.login', portal='student', next=request.args.get('next')) }}" role="tab" aria-selected="{{ 'true' if portal == 'student' else 'false' }}">
+          <i class="bi bi-mortarboard"></i> Student
+        </a>
+        <a class="portal-option {{ 'is-active' if portal == 'staff' }}" href="{{ url_for('auth.login', portal='staff', next=request.args.get('next')) }}" role="tab" aria-selected="{{ 'true' if portal == 'staff' else 'false' }}">
+          <i class="bi bi-person-workspace"></i> Staff
+        </a>
+      </div>
+
+      <h1>{{ 'Student sign in' if portal == 'student' else 'Staff sign in' }}</h1>
+      <p class="auth-sub mb-4">
+        {% if portal == 'student' %}
+          Access drives, practice tests, applications and your readiness score.
+        {% else %}
+          Manage drives, applications, students and placement records.
+        {% endif %}
+      </p>
+
+      {% include "_flash.html" %}
+      {% from "_macros.html" import field, form_errors %}
+      {{ form_errors(form) }}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ field(form.email, placeholder="you@college.edu") }}
+        <div class="mb-4">
+          {{ form.password.label(class="form-label") }}
+          <div class="password-wrap">
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Enter your password", id="loginPassword") }}
+            <button type="button" class="password-toggle" data-toggle-password="#loginPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          </div>
+          {% for error in form.password.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </div>
+        {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+      </form>
+
+      {% if portal == 'student' %}
+        <div class="text-center small text-muted mt-3">
+          New student? <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
+        </div>
+      {% else %}
+        <div class="text-center small text-muted mt-3">
+          Staff accounts are created by the administrator.
+        </div>
+      {% endif %}
+
+      <div class="soft-note mt-3">
+        <i class="bi bi-layers me-1"></i>
+        Both workspaces can stay signed in at the same time. Open the
+        {{ 'staff' if portal == 'student' else 'student' }} portal in a second tab.
+      </div>
+
+    </div>
+  </main>
+</div>
+{% endblock %}

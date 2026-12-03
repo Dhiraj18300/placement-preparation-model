@@ -1,0 +1,205 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, empty_state, status_badge %}
+{% block title %}Admin Dashboard — PlacementPro{% endblock %}
+{% block page_title %}Administrator dashboard{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">System-wide overview of users, placement activity, preparation engagement and data health.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.tpo_new') }}"><i class="bi bi-person-plus me-1"></i>Create TPO</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.statistics') }}"><i class="bi bi-graph-up-arrow me-1"></i>Statistics</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid mb-3">
+  {{ stat_card('Students', stats.students, 'bi-mortarboard', 'blue', 'Registered student accounts', url_for('admin.students')) }}
+  {{ stat_card('TPO accounts', stats.tpos, 'bi-person-workspace', 'teal', 'Placement officers', url_for('admin.tpos')) }}
+  {{ stat_card('Companies', stats.companies, 'bi-buildings', 'purple', 'Hiring partners', url_for('manage.companies')) }}
+  {{ stat_card('Applications', stats.applications, 'bi-send-check', 'green', stats.selected_students ~ ' student(s) selected', url_for('manage.applications')) }}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-8">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-graph-up me-2 text-primary"></i>Applications over time</h5><p class="text-muted">Last six months of application activity.</p></div>
+      <div class="panel-body"><div class="chart-box"><canvas id="monthlyChart" aria-label="Monthly applications chart" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-pie-chart me-2 text-primary"></i>Application status</h5></div>
+      <div class="panel-body"><div class="chart-box"><canvas id="statusChart" aria-label="Application status chart" role="img"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-people me-2 text-primary"></i>User distribution</h5></div>
+      <div class="panel-body"><div class="chart-box chart-box-sm"><canvas id="roleChart" aria-label="User roles chart" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>Preparation activity</h5></div>
+      <div class="panel-body">
+        <div class="metric-row"><span class="metric-label">Aptitude attempts</span><span class="metric-value">{{ stats.attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Completed attempts</span><span class="metric-value">{{ stats.completed_attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Expired attempts</span><span class="metric-value">{{ stats.expired_attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Coding completions</span><span class="metric-value">{{ stats.coding_completions }}</span></div>
+        <div class="metric-row"><span class="metric-label">Coding bookmarks</span><span class="metric-value">{{ stats.bookmarks }}</span></div>
+        <div class="metric-row"><span class="metric-label">Resumes uploaded</span><span class="metric-value">{{ stats.resumes }}</span></div>
+        <div class="metric-row"><span class="metric-label">Notifications sent</span><span class="metric-value">{{ stats.notifications }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-briefcase me-2 text-primary"></i>Drive status</h5></div>
+      <div class="panel-body">
+        {% for status, count in stats.drive_counts.items() %}
+          <div class="metric-row"><span class="metric-label"><span class="legend-dot" style="background: {{ '#059669' if status.value == 'Published' else ('#94a3b8' if status.value == 'Draft' else '#ef4444') }}"></span>{{ status.value }}</span><span class="metric-value">{{ count }}</span></div>
+        {% endfor %}
+        <div class="metric-row"><span class="metric-label">Total drives</span><span class="metric-value">{{ stats.drives }}</span></div>
+        <a class="btn btn-soft btn-sm w-100 mt-3" href="{{ url_for('manage.drives') }}">Manage drives</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-person-plus me-2 text-primary"></i>Newest accounts</h5><a class="btn btn-soft btn-sm" href="{{ url_for('admin.students') }}">All students</a></div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead><tr><th>User</th><th>Role</th><th>Joined</th><th>Active</th></tr></thead>
+          <tbody>
+            {% for user in recent_users %}
+              <tr>
+                <td>
+                  <div class="person-cell">
+                    <span class="avatar">{{ user.full_name|initials }}</span>
+                    <div><div class="person-name">{{ user.full_name }}</div><div class="person-email">{{ user.email }}</div></div>
+                  </div>
+                </td>
+                <td><span class="badge badge-soft-blue" style="background:#eaf1ff;color:#1d4ed8">{{ user.role_label }}</span></td>
+                <td class="text-muted">{{ user.created_at|datefmt }}</td>
+                <td><span class="badge {{ 'badge-soft-success' if user.is_active else 'badge-soft-danger' }}">{{ 'Active' if user.is_active else 'Inactive' }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-send-check me-2 text-primary"></i>Recent applications</h5><a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications') }}">All applications</a></div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead><tr><th>Student</th><th>Drive</th><th>Status</th><th class="text-end"></th></tr></thead>
+          <tbody>
+            {% for application in recent_applications %}
+              <tr>
+                <td><div class="table-title">{{ application.student.user.full_name }}</div><div class="table-sub">{{ application.student.usn or application.student.user.email }}</div></td>
+                <td><div class="table-title">{{ application.drive.company.name }}</div><div class="table-sub">{{ application.drive.job_role }}</div></td>
+                <td>{{ status_badge(application.status) }}</td>
+                <td class="text-end"><a class="btn btn-icon" href="{{ url_for('manage.application_detail', application_id=application.id) }}"><i class="bi bi-arrow-up-right"></i></a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted text-center py-4">No applications recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-lightning-charge me-2 text-primary"></i>Quick administration</h5></div>
+  <div class="panel-body">
+    <div class="quick-grid">
+      <a class="quick-card" href="{{ url_for('admin.students') }}"><span class="quick-icon tone-blue"><i class="bi bi-mortarboard"></i></span><div><strong>Manage students</strong><small>Accounts and profiles</small></div></a>
+      <a class="quick-card" href="{{ url_for('admin.tpos') }}"><span class="quick-icon tone-teal"><i class="bi bi-person-workspace"></i></span><div><strong>Manage TPOs</strong><small>Create and deactivate</small></div></a>
+      <a class="quick-card" href="{{ url_for('manage.companies') }}"><span class="quick-icon tone-purple"><i class="bi bi-buildings"></i></span><div><strong>Companies</strong><small>Maintain the employer list</small></div></a>
+      <a class="quick-card" href="{{ url_for('manage.questions') }}"><span class="quick-icon tone-orange"><i class="bi bi-patch-question"></i></span><div><strong>Question bank</strong><small>Aptitude questions</small></div></a>
+      <a class="quick-card" href="{{ url_for('admin.test_results') }}"><span class="quick-icon tone-green"><i class="bi bi-clipboard-data"></i></span><div><strong>Test results</strong><small>Review attempts</small></div></a>
+      <a class="quick-card" href="{{ url_for('manage.notifications') }}"><span class="quick-icon tone-red"><i class="bi bi-megaphone"></i></span><div><strong>Announcements</strong><small>Notify users</small></div></a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#7b89a4';
+
+    const monthly = document.getElementById('monthlyChart');
+    if (monthly) {
+      new Chart(monthly, {
+        type: 'line',
+        data: {
+          labels: {{ stats.monthly_labels|tojson }},
+          datasets: [{
+            label: 'Applications',
+            data: {{ stats.monthly_values|tojson }},
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37,99,235,.10)',
+            fill: true,
+            tension: .35,
+            pointRadius: 4,
+            pointBackgroundColor: '#2563eb'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f8' } }, x: { grid: { display: false } } }
+        }
+      });
+    }
+
+    const status = document.getElementById('statusChart');
+    if (status) {
+      new Chart(status, {
+        type: 'doughnut',
+        data: {
+          labels: {{ stats.status_counts.keys()|map(attribute='value')|list|tojson }},
+          datasets: [{
+            data: {{ stats.status_counts.values()|list|tojson }},
+            backgroundColor: ['#60a5fa', '#2563eb', '#a78bfa', '#2dd4bf', '#fbbf24', '#34d399', '#fb7185'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, font: { size: 9 } } } }
+        }
+      });
+    }
+
+    const role = document.getElementById('roleChart');
+    if (role) {
+      new Chart(role, {
+        type: 'bar',
+        data: {
+          labels: {{ stats.role_counts.keys()|map(attribute='value')|map('capitalize')|list|tojson }},
+          datasets: [{
+            data: {{ stats.role_counts.values()|list|tojson }},
+            backgroundColor: ['#2563eb', '#0d9488', '#7c3aed'],
+            borderRadius: 6,
+            maxBarThickness: 44
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f8' } }, x: { grid: { display: false } } }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

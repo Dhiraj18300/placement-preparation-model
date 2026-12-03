@@ -1,0 +1,96 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Eligibility for {{ drive.job_role }} — PlacementPro{% endblock %}
+{% block page_title %}Eligibility breakdown{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ drive.job_role }} at {{ drive.company.name }} &middot; deadline {{ drive.application_deadline|datefmt }}</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('placements.detail', drive_id=drive.id) }}"><i class="bi bi-briefcase me-1"></i>Drive details</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('placements.checker') }}"><i class="bi bi-check2-circle me-1"></i>All drives</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="panel-body">
+        <div class="result-banner {{ 'eligible' if result.eligible else 'ineligible' }}">
+          <span class="result-icon"><i class="bi {{ 'bi-check2-circle' if result.eligible else 'bi-x-circle' }}"></i></span>
+          <div>
+            <h5 class="fw-bold mb-1">{{ 'You are eligible for this drive' if result.eligible else 'You are not eligible for this drive' }}</h5>
+            <p class="mb-0 small">{{ result.summary }}</p>
+            {% if result.missing_profile_fields %}
+              <div class="small mt-2"><strong>Missing profile fields:</strong> {{ result.missing_profile_fields|join(', ') }}. <a href="{{ url_for('student.profile') }}">Update profile</a></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div><h5><i class="bi bi-list-check me-2 text-primary"></i>Criterion-by-criterion result</h5><p class="text-muted">{{ result.passed_count }} of {{ result.checks|length }} criteria passed.</p></div>
+      </div>
+      <div class="panel-body">
+        {% for check in result.checks %}
+          <div class="check-item">
+            <span class="check-icon {{ 'pass' if check.passed else 'fail' }}"><i class="bi {{ 'bi-check-lg' if check.passed else 'bi-x-lg' }}"></i></span>
+            <div class="flex-grow-1">
+              <div class="check-title">{{ check.label }} {% if check.missing %}<span class="badge badge-soft-warning ms-1">Not provided</span>{% endif %}</div>
+              <div class="check-meta">Required: {{ check.required }} &middot; Your value: {{ check.actual }}</div>
+            </div>
+            <span class="badge {{ 'badge-soft-success' if check.passed else 'badge-soft-danger' }}">{{ 'Passed' if check.passed else 'Failed' }}</span>
+          </div>
+        {% else %}
+          <div class="alert alert-info mb-0">This drive has no specific eligibility criteria. Every student may apply while applications are open.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-clipboard-check me-2 text-primary"></i>Application</h5></div>
+      <div class="panel-body">
+        {% if application %}
+          <div class="small text-muted mb-1">You already applied on {{ application.applied_at|datefmt }}.</div>
+          <div class="mb-3">{{ status_badge(application.status) }}</div>
+          <a class="btn btn-soft btn-sm w-100" href="{{ url_for('student.application_detail', application_id=application.id) }}">Track application</a>
+        {% elif not drive.is_open %}
+          <div class="alert alert-warning small mb-2">Applications are closed for this drive.</div>
+          <button class="btn btn-secondary btn-sm w-100" disabled>Cannot apply</button>
+        {% elif result.eligible %}
+          <div class="alert alert-success small mb-2"><i class="bi bi-check2-circle me-1"></i>You meet all the criteria and can apply now.</div>
+          <form method="post" action="{{ url_for('placements.apply', drive_id=drive.id) }}" data-confirm="Submit your application for this drive?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-send me-1"></i>Apply for this drive</button>
+          </form>
+        {% else %}
+          <div class="alert alert-danger small mb-2"><i class="bi bi-x-circle me-1"></i>You do not meet all criteria, so the application cannot be submitted.</div>
+          <button class="btn btn-secondary btn-sm w-100" disabled>Not eligible</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-person-badge me-2 text-primary"></i>Profile snapshot</h5></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">Branch</span><span class="value">{{ profile.branch or 'Not set' }}</span></div>
+          <div class="detail-row"><span class="label">CGPA</span><span class="value">{{ profile.cgpa if profile.cgpa is not none else 'Not set' }}</span></div>
+          <div class="detail-row"><span class="label">Active backlogs</span><span class="value">{{ profile.active_backlogs }}</span></div>
+          <div class="detail-row"><span class="label">Previous backlogs</span><span class="value">{{ profile.previous_backlogs }}</span></div>
+          <div class="detail-row"><span class="label">10th percentage</span><span class="value">{{ profile.tenth_percentage if profile.tenth_percentage is not none else 'Not set' }}</span></div>
+          <div class="detail-row"><span class="label">12th percentage</span><span class="value">{{ profile.twelfth_percentage if profile.twelfth_percentage is not none else 'Not set' }}</span></div>
+          <div class="detail-row"><span class="label">Graduation year</span><span class="value">{{ profile.graduation_year or 'Not set' }}</span></div>
+          <div class="detail-row"><span class="label">Skills</span><span class="value">{{ profile.all_skill_names|join(', ') or 'Not set' }}</span></div>
+        </div>
+        <a class="btn btn-soft btn-sm w-100 mt-3" href="{{ url_for('student.profile') }}">Update profile</a>
+      </div>
+    </div>
+
+    <div class="help-panel">
+      <h6><i class="bi bi-info-circle me-1"></i>Need an exception?</h6>
+      <p class="mb-0">Eligibility rules are set by the placement cell. Contact your TPO if you believe your academic data is recorded incorrectly.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

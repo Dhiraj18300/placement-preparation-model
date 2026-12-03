@@ -1,0 +1,81 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}Resume — PlacementPro{% endblock %}
+{% block page_title %}Resume{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Upload a current PDF or DOCX resume. Files are validated, stored privately and shared only with authorised placement staff.</p>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-cloud-arrow-up me-2 text-primary"></i>Upload a resume</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="upload-drop mb-3">
+            <i class="bi bi-file-earmark-arrow-up"></i>
+            <div class="fw-semibold mt-2">Choose a PDF or DOCX file</div>
+            <div class="small text-muted mb-2">Maximum size: 5 MB. The file signature is verified, not just the extension.</div>
+            {{ form.resume(class="form-control" + (" is-invalid" if form.resume.errors else "")) }}
+            {% for error in form.resume.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          {{ form.submit(class="btn btn-primary w-100") }}
+        </form>
+        <div class="soft-note mt-3 small"><i class="bi bi-info-circle me-1"></i>Uploading a new resume deactivates the previous active file but keeps a record for your history.</div>
+      </div>
+    </div>
+
+    <div class="help-panel">
+      <h6><i class="bi bi-list-check me-1"></i>Resume checklist</h6>
+      <ul>
+        <li>One page for fresher applications</li>
+        <li>Latest CGPA, branch and graduation year</li>
+        <li>Projects with the technologies used</li>
+        <li>Internships, certifications and achievements</li>
+        <li>A professional email and phone number</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header">
+        <div><h5><i class="bi bi-folder2-open me-2 text-primary"></i>Your uploaded resumes</h5><p class="text-muted">The active resume is used when placement staff review your application.</p></div>
+        <span class="badge badge-soft-secondary">{{ resumes|length }} file(s)</span>
+      </div>
+      {% if resumes %}
+        <div class="panel-body">
+          {% for resume in resumes %}
+            <div class="resume-file mb-2">
+              <span class="file-icon {{ 'docx' if resume.mime_type != 'application/pdf' }}"><i class="bi {{ 'bi-file-earmark-word' if resume.mime_type != 'application/pdf' else 'bi-file-earmark-pdf' }}"></i></span>
+              <div class="flex-grow-1 min-w-0">
+                <div class="fw-semibold text-truncate">{{ resume.original_filename }}</div>
+                <div class="small text-muted">
+                  {{ (resume.file_size / 1024)|round(1) }} KB &middot; uploaded {{ resume.uploaded_at|datetimefmt }}
+                  {% if resume.is_active %} &middot; <span class="badge badge-soft-success">Active</span>{% endif %}
+                </div>
+              </div>
+              <div class="d-flex gap-1">
+                {% if resume.mime_type == 'application/pdf' %}
+                  <a class="btn btn-icon" href="{{ url_for('student.download_resume', resume_id=resume.id, preview=1) }}" target="_blank" rel="noopener" title="Preview PDF"><i class="bi bi-eye"></i></a>
+                {% endif %}
+                <a class="btn btn-icon" href="{{ url_for('student.download_resume', resume_id=resume.id) }}" title="Download"><i class="bi bi-download"></i></a>
+                <form method="post" action="{{ url_for('student.delete_resume_route', resume_id=resume.id) }}" class="inline-form" data-confirm="Delete this resume file? This cannot be undone.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-file-earmark-person"></i></div>
+          <h5>No resume uploaded</h5>
+          <p>Upload your resume to keep your profile application-ready. You can replace it at any time.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}PlacementPro — Smart Placement Preparation Portal{% endblock %}
+{% block body_class %}landing-body{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="hero-badge"><i class="bi bi-stars"></i> Built for campus placements</span>
+        <h1 class="hero-title">Prepare smarter.<br><span class="highlight">Get placed better.</span></h1>
+        <p class="hero-text">
+          One portal for placement drives, eligibility checks, aptitude tests, coding practice,
+          application tracking and readiness analytics — built around your academic profile.
+        </p>
+        <div class="hero-actions">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+            Create student account <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="hero-role-panel">
+          <div class="hero-role-head">
+            <span class="icon-tile"><i class="bi bi-shield-lock"></i></span>
+            <div>
+              <h5>One workspace, three roles</h5>
+              <p>Sign-in is protected and every page respects the role of the signed-in user.</p>
+            </div>
+          </div>
+          <div class="hero-role-row">
+            <span class="icon-tile tone-green"><i class="bi bi-mortarboard"></i></span>
+            <div>
+              <b>Students</b>
+              <span>Build a profile, check eligibility, apply to drives and prepare for tests.</span>
+            </div>
+          </div>
+          <div class="hero-role-row">
+            <span class="icon-tile tone-orange"><i class="bi bi-person-workspace"></i></span>
+            <div>
+              <b>Placement officers</b>
+              <span>Manage companies, drives, applications and the question bank.</span>
+            </div>
+          </div>
+          <div class="hero-role-row">
+            <span class="icon-tile tone-teal"><i class="bi bi-gear"></i></span>
+            <div>
+              <b>Administrators</b>
+              <span>Control accounts, portal-wide content and system statistics.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if stats.students or stats.companies or stats.drives or stats.selections %}
+<div class="container" style="margin-top: -2rem; position: relative; z-index: 3">
+  <div class="stats-strip">
+    <div class="stat-item"><b>{{ stats.students }}</b><span class="text-muted small">Active students</span></div>
+    <div class="stat-item"><b>{{ stats.companies }}</b><span class="text-muted small">Hiring companies</span></div>
+    <div class="stat-item"><b>{{ stats.drives }}</b><span class="text-muted small">Placement drives</span></div>
+    <div class="stat-item"><b>{{ stats.selections }}</b><span class="text-muted small">Selections recorded</span></div>
+  </div>
+</div>
+{% endif %}
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="eyebrow mb-2">Everything in one place</div>
+      <h2 class="section-heading">A complete placement preparation workspace</h2>
+      <p class="section-sub mx-auto">Purpose-built modules that connect academic eligibility, preparation and application tracking without spreadsheets or scattered links.</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile"><i class="bi bi-check2-circle"></i></div>
+          <h5>Intelligent eligibility checker</h5>
+          <p>Compare CGPA, branch, backlogs, percentages, graduation year and skills against every drive. See exactly which criteria pass or fail.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile tone-purple" style="background: var(--purple-soft); color: var(--purple)"><i class="bi bi-lightbulb"></i></div>
+          <h5>Timed aptitude practice</h5>
+          <p>Quant, logical, verbal and technical tests with server-side evaluation, automatic submission and detailed answer reviews.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile tone-orange" style="background: var(--orange-soft); color: var(--orange)"><i class="bi bi-code-slash"></i></div>
+          <h5>Coding practice library</h5>
+          <p>Curated problems by topic and difficulty with external practice links, bookmarking and completion tracking.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile tone-teal" style="background: var(--teal-soft); color: var(--teal)"><i class="bi bi-bar-chart-line"></i></div>
+          <h5>Readiness analytics</h5>
+          <p>A weighted 100-point readiness score with category breakdowns, performance trends, strongest and weakest areas.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile tone-green" style="background: var(--success-soft); color: var(--success)"><i class="bi bi-send-check"></i></div>
+          <h5>Application tracking</h5>
+          <p>Apply only where you are eligible and follow every stage from shortlisting through interviews to the final outcome.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="icon-tile tone-red" style="background: var(--danger-soft); color: var(--danger)"><i class="bi bi-file-earmark-person"></i></div>
+          <h5>Secure resume management</h5>
+          <p>Upload validated PDF/DOCX resumes. Files are stored privately and only accessible to you and authorised placement staff.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft" id="how-it-works">
+  <div class="container">
+    <div class="row align-items-end mb-4">
+      <div class="col-lg-7">
+        <div class="eyebrow mb-2">How it works</div>
+        <h2 class="section-heading mb-2">From profile to placement, step by step</h2>
+      </div>
+      <div class="col-lg-5"><p class="section-sub mb-0">Students, TPOs and admins each get a focused dashboard with the right actions available at each stage.</p></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="step-card">
+          <div class="step-number">01</div>
+          <h5 class="mt-3 fw-bold">Build your profile</h5>
+          <p class="text-muted small mb-0">Add academics, skills and a resume once. Every eligibility check uses this verified data.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="step-card">
+          <div class="step-number">02</div>
+          <h5 class="mt-3 fw-bold">Check and prepare</h5>
+          <p class="text-muted small mb-0">See eligible drives, take timed tests, practise coding and follow your readiness score.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="step-card">
+          <div class="step-number">03</div>
+          <h5 class="mt-3 fw-bold">Apply and track</h5>
+          <p class="text-muted small mb-0">Submit applications to open drives and track each stage of the selection process.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if featured_drives %}
+<section class="section" id="drives">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+      <div>
+        <div class="eyebrow mb-2">Open opportunities</div>
+        <h2 class="section-heading mb-1">Latest placement drives</h2>
+        <p class="section-sub mb-0">Sign in to see personalised eligibility for every opening.</p>
+      </div>
+      <a href="{{ url_for('placements.index') }}" class="btn btn-outline-primary">Browse all drives <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-3">
+      {% for drive in featured_drives %}
+        <div class="col-md-6 col-lg-4">
+          <a class="drive-preview-card" href="{{ url_for('placements.detail', drive_id=drive.id) }}">
+            <div class="d-flex align-items-start gap-3">
+              <span class="company-logo">{{ drive.company.name[:2]|upper }}</span>
+              <div class="min-w-0">
+                <h6 class="fw-bold mb-1 text-truncate">{{ drive.job_role }}</h6>
+                <div class="text-muted small">{{ drive.company.name }}</div>
+              </div>
+            </div>
+            <div class="drive-meta">
+              <span><i class="bi bi-geo-alt"></i>{{ drive.location or 'Multiple locations' }}</span>
+              <span><i class="bi bi-cash-stack"></i>{{ drive.package_label }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="deadline-pill {{ 'urgent' if drive.days_left is defined and drive.days_left <= 3 }}"><i class="bi bi-clock"></i>Apply by {{ drive.application_deadline|datefmt }}</span>
+              <span class="text-primary small fw-semibold">Details <i class="bi bi-arrow-up-right"></i></span>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section pt-0">
+  <div class="container">
+    <div class="cta-band">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <div class="eyebrow mb-2" style="color: #93c5fd">Ready when you are</div>
+          <h2 class="fw-bold mb-2">Take control of your placement journey</h2>
+          <p class="mb-0">Create your student account, complete your profile and start checking opportunities in minutes.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg text-primary fw-bold">Create your account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

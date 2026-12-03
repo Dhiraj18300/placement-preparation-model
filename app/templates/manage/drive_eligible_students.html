@@ -1,0 +1,77 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Eligible Students — {{ drive.job_role }} — PlacementPro{% endblock %}
+{% block page_title %}Eligible students{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ drive.job_role }} at {{ drive.company.name }} &middot; {{ eligible_count }} eligible of {{ rows|length }} student(s) reviewed.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.drive_edit', drive_id=drive.id) }}"><i class="bi bi-pencil me-1"></i>Edit drive</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.drives') }}"><i class="bi bi-arrow-left me-1"></i>All drives</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label">Search student</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Name, email or USN">
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <label class="form-label">Branch</label>
+      <select class="form-select form-select-sm" name="branch">
+        <option value="">All branches</option>
+        {% for branch in branches %}<option value="{{ branch }}" {{ 'selected' if branch_filter == branch }}>{{ branch }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-4 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('manage.drive_eligible_students', drive_id=drive.id) }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-md-4"><div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-green"><i class="bi bi-check2-circle"></i></span><div><div class="stat-value">{{ eligible_count }}</div><div class="stat-label">Eligible students</div></div></div></div>
+  <div class="col-md-4"><div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-red"><i class="bi bi-x-circle"></i></span><div><div class="stat-value">{{ rows|length - eligible_count }}</div><div class="stat-label">Not eligible</div></div></div></div>
+  <div class="col-md-4"><div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-blue"><i class="bi bi-send-check"></i></span><div><div class="stat-value">{{ drive.applications|length }}</div><div class="stat-label">Applications received</div></div></div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-people me-2 text-primary"></i>Eligibility review</h5><span class="badge badge-soft-secondary">{{ rows|length }} student(s)</span></div>
+  {% if rows %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Result</th><th>Failed criteria</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            {% set student = row.student %}
+            {% set result = row.result %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ student.user.full_name|initials }}</span>
+                  <div><div class="person-name">{{ student.user.full_name }}</div><div class="person-email">{{ student.usn or student.user.email }}</div></div>
+                </div>
+              </td>
+              <td>{{ student.branch or '—' }}</td>
+              <td>{{ student.cgpa if student.cgpa is not none else '—' }}</td>
+              <td><span class="badge {{ 'badge-soft-success' if result.eligible else 'badge-soft-danger' }}"><i class="bi {{ 'bi-check2' if result.eligible else 'bi-x' }} me-1"></i>{{ 'Eligible' if result.eligible else 'Not eligible' }}</span></td>
+              <td>
+                {% if result.failed_checks %}
+                  <div class="small text-danger">{{ result.failed_checks|map(attribute='label')|join(', ') }}</div>
+                {% else %}
+                  <span class="small text-success">All criteria passed</span>
+                {% endif %}
+              </td>
+              <td class="text-end"><a class="btn btn-soft btn-sm" href="{{ url_for('manage.student_profile', profile_id=student.id) }}">Profile</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-people', 'No students match the filters', 'Try another branch or clear the search.', url_for('manage.drive_eligible_students', drive_id=drive.id), 'Clear filters') }}
+  {% endif %}
+</div>
+{% endblock %}

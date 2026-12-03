@@ -1,0 +1,54 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Aptitude Tests — PlacementPro{% endblock %}
+{% block page_title %}Aptitude tests{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Assemble active questions into timed, category-specific tests. Tests with attempts are locked to preserve results.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('manage.test_new') }}"><i class="bi bi-plus-lg me-1"></i>Create test</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.questions') }}"><i class="bi bi-patch-question me-1"></i>Questions</a>
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>All tests</h5><span class="badge badge-soft-secondary">{{ tests|length }} test(s)</span></div>
+  {% if tests %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Test</th><th>Category</th><th>Questions</th><th>Duration</th><th>Attempts</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for test in tests %}
+            <tr>
+              <td>
+                <div class="table-title">{{ test.title }}</div>
+                <div class="table-sub">{{ test.description|default('No description', true)|truncate(80) }}</div>
+              </td>
+              <td><span class="category-pill">{{ test.category }}</span></td>
+              <td>{{ test.questions|length }}</td>
+              <td>{{ test.duration_minutes }} min</td>
+              <td>
+                <span class="badge badge-soft-info">{{ test.attempts|length }}</span>
+                {% if test.attempts %}<span class="small text-muted ms-1"><i class="bi bi-lock"></i></span>{% endif %}
+              </td>
+              <td><span class="badge {{ 'badge-soft-success' if test.is_active else 'badge-soft-secondary' }}">{{ 'Active' if test.is_active else 'Inactive' }}</span></td>
+              <td>
+                <div class="row-actions">
+                  {% if test.attempts %}
+                    <button class="btn btn-icon" type="button" title="Locked: attempts exist" disabled><i class="bi bi-lock"></i></button>
+                  {% else %}
+                    <a class="btn btn-icon" href="{{ url_for('manage.test_edit', test_id=test.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <form method="post" action="{{ url_for('manage.test_delete', test_id=test.id) }}" data-confirm="Delete this test?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-journal-check', 'No aptitude tests yet', 'Create a timed test from the active question bank.', url_for('manage.test_new'), 'Create test') }}
+  {% endif %}
+</div>
+{% endblock %}

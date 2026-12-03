@@ -1,0 +1,81 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state, status_badge %}
+{% block title %}My Applications — PlacementPro{% endblock %}
+{% block page_title %}My applications{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Track every application from submission through interviews to the final outcome.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('placements.index') }}"><i class="bi bi-plus-lg me-1"></i>Apply to a drive</a>
+{% endblock %}
+{% block content %}
+<div class="row g-2 mb-3">
+  {% for status, count in counts.items() %}
+    <div class="col-6 col-md-3 col-xl">
+      <div class="panel panel-body-tight h-100">
+        <div class="small text-muted">{{ status.value }}</div>
+        <div class="d-flex align-items-center justify-content-between">
+          <span class="fw-bold fs-5">{{ count }}</span>
+          {{ status_badge(status) }}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <div><h5><i class="bi bi-send-check me-2 text-primary"></i>Application history</h5><p class="text-muted">{{ applications|length }} application(s) recorded in the portal.</p></div>
+    <div class="input-group" style="max-width: 260px">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input class="form-control form-control-sm" id="applicationSearch" placeholder="Search applications…" aria-label="Search applications">
+    </div>
+  </div>
+  {% if applications %}
+    <div class="table-responsive">
+      <table class="table table-modern" id="applicationsTable">
+        <thead>
+          <tr><th>Company &amp; role</th><th>Package</th><th>Applied on</th><th>Status</th><th>Last update</th><th class="text-end">Details</th></tr>
+        </thead>
+        <tbody>
+          {% for application in applications %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="company-logo">{{ application.drive.company.name[:2]|upper }}</span>
+                  <div>
+                    <div class="table-title">{{ application.drive.job_role }}</div>
+                    <div class="table-sub">{{ application.drive.company.name }} &middot; {{ application.drive.location or 'Multiple locations' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="fw-semibold">{{ application.drive.package_label }}</td>
+              <td class="text-muted">{{ application.applied_at|datefmt }}</td>
+              <td>{{ status_badge(application.status) }}</td>
+              <td class="text-muted">{{ application.status_updated_at|datetimefmt }}</td>
+              <td class="text-end">
+                <a class="btn btn-soft btn-sm" href="{{ url_for('student.application_detail', application_id=application.id) }}">View <i class="bi bi-arrow-right ms-1"></i></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-send', 'No applications yet', 'Browse open placement drives, check your eligibility and apply to the roles that match your profile.', url_for('placements.index'), 'Browse placement drives') }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const search = document.getElementById('applicationSearch');
+    const rows = document.querySelectorAll('#applicationsTable tbody tr');
+    if (!search) return;
+    search.addEventListener('input', function () {
+      const term = this.value.toLowerCase().trim();
+      rows.forEach(function (row) {
+        row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+  })();
+</script>
+{% endblock %}

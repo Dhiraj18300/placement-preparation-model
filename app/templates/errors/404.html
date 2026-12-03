@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page not found — PlacementPro{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center py-5">
+    <div class="col-lg-6 text-center">
+      <div class="empty-icon" style="width: 80px; height: 80px; font-size: 2rem; border-radius: 22px"><i class="bi bi-compass"></i></div>
+      <h1 class="fw-bold" style="font-size: 3rem">404</h1>
+      <h4 class="fw-bold">We couldn't find that page</h4>
+      <p class="text-muted">The link may be broken, or the page may have moved. Check the address and try again.</p>
+      <a href="{{ dashboard_url }}" class="btn btn-primary mt-2"><i class="bi bi-house me-2"></i>Back to home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

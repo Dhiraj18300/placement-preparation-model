@@ -1,0 +1,177 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, empty_state, status_badge %}
+{% block title %}TPO Dashboard — PlacementPro{% endblock %}
+{% block page_title %}Placement officer dashboard{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Monitor live drives, eligible students, application stages and placement outcomes.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('manage.drive_new') }}"><i class="bi bi-plus-lg me-1"></i>New drive</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.notifications') }}"><i class="bi bi-megaphone me-1"></i>Announce</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid mb-3">
+  {{ stat_card('Active drives', active_drive_count, 'bi-briefcase', 'blue', 'Accepting applications', url_for('manage.drives')) }}
+  {{ stat_card('Eligible students', eligible_student_count, 'bi-people', 'green', 'Across active drives', url_for('manage.students')) }}
+  {{ stat_card('Total applications', application_count, 'bi-send-check', 'teal', selected_students ~ ' student(s) selected', url_for('manage.applications')) }}
+  {{ stat_card('Companies', total_companies, 'bi-buildings', 'purple', total_drives ~ ' total drive(s)', url_for('manage.companies')) }}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-8">
+    <div class="panel h-100">
+      <div class="panel-header"><div><h5><i class="bi bi-briefcase me-2 text-primary"></i>Active drives</h5><p class="text-muted">Eligibility counts are recalculated from student profiles.</p></div><a class="btn btn-soft btn-sm" href="{{ url_for('manage.drives') }}">Manage drives</a></div>
+      {% if drive_stats %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company &amp; role</th><th>Package</th><th>Deadline</th><th>Eligible</th><th>Applicants</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for row in drive_stats %}
+                {% set drive = row.drive %}
+                <tr>
+                  <td>
+                    <div class="person-cell">
+                      <span class="company-logo">{{ drive.company.name[:2]|upper }}</span>
+                      <div><div class="table-title">{{ drive.job_role }}</div><div class="table-sub">{{ drive.company.name }} &middot; {{ drive.branch_names|join(', ') }}</div></div>
+                    </div>
+                  </td>
+                  <td class="fw-semibold">{{ drive.package_label }}</td>
+                  <td><span class="deadline-pill {{ 'urgent' if drive.days_left <= 3 }}"><i class="bi bi-clock"></i>{{ drive.application_deadline|datefmt }}</span></td>
+                  <td><span class="badge badge-soft-success">{{ row.eligible_count }}</span></td>
+                  <td>{{ drive.applications|length }}</td>
+                  <td class="text-end">
+                    <div class="row-actions">
+                      <a class="btn btn-icon" href="{{ url_for('manage.drive_eligible_students', drive_id=drive.id) }}" title="Eligible students"><i class="bi bi-people"></i></a>
+                      <a class="btn btn-icon" href="{{ url_for('manage.drive_edit', drive_id=drive.id) }}" title="Edit drive"><i class="bi bi-pencil"></i></a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state('bi-briefcase', 'No active drives', 'Publish a placement drive to start collecting applications.', url_for('manage.drive_new'), 'Create a drive') }}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-pie-chart me-2 text-primary"></i>Application pipeline</h5></div>
+      <div class="panel-body">
+        <div class="chart-box chart-box-sm"><canvas id="pipelineChart" aria-label="Application status chart" role="img"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-speedometer me-2 text-primary"></i>Test activity</h6></div>
+      <div class="panel-body">
+        <div class="metric-row"><span class="metric-label">Total attempts</span><span class="metric-value">{{ total_attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Average score</span><span class="metric-value">{{ avg_score }}%</span></div>
+        <a class="btn btn-soft btn-sm w-100 mt-3" href="{{ url_for('admin.test_results') if current_user.role.value == 'admin' else url_for('manage.tests') }}">View aptitude tests</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-alarm me-2 text-primary"></i>Upcoming deadlines</h5></div>
+      {% if upcoming %}
+        <div class="panel-body-tight">
+          <ul class="list-clean">
+            {% for drive in upcoming %}
+              <li>
+                <span class="icon-circle tone-{{ 'red' if drive.days_left <= 3 else ('orange' if drive.days_left <= 7 else 'blue') }}"><i class="bi bi-calendar-event"></i></span>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-semibold text-truncate">{{ drive.job_role }}</div>
+                  <div class="table-sub">{{ drive.company.name }} &middot; {{ drive.application_deadline|datefmt }}</div>
+                </div>
+                <span class="badge {{ 'badge-soft-danger' if drive.days_left <= 3 else 'badge-soft-warning' }}">{{ drive.days_left }}d</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No upcoming deadlines.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-building me-2 text-primary"></i>Company outcomes</h5></div>
+      {% if company_rows %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company</th><th>Industry</th><th>Applications</th><th>Selected</th></tr></thead>
+            <tbody>
+              {% for row in company_rows %}
+                <tr>
+                  <td><span class="table-title">{{ row.company.name }}</span></td>
+                  <td class="text-muted">{{ row.company.industry or '—' }}</td>
+                  <td>{{ row.total }}</td>
+                  <td><span class="badge badge-soft-success">{{ row.selected }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No company activity yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-send-check me-2 text-primary"></i>Recent applications</h5><a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications') }}">View all</a></div>
+  {% if recent_applications %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Student</th><th>Company &amp; role</th><th>Applied</th><th>Status</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for application in recent_applications %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ application.student.user.full_name|initials }}</span>
+                  <div><div class="person-name">{{ application.student.user.full_name }}</div><div class="person-email">{{ application.student.usn or application.student.user.email }}</div></div>
+                </div>
+              </td>
+              <td><div class="table-title">{{ application.drive.company.name }}</div><div class="table-sub">{{ application.drive.job_role }}</div></td>
+              <td class="text-muted">{{ application.applied_at|datefmt }}</td>
+              <td>{{ status_badge(application.status) }}</td>
+              <td class="text-end"><a class="btn btn-icon" href="{{ url_for('manage.application_detail', application_id=application.id) }}" title="Open"><i class="bi bi-arrow-up-right"></i></a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-send', 'No applications yet', 'Student applications will appear here as soon as drives go live.') }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const canvas = document.getElementById('pipelineChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: {{ status_counts.keys()|map(attribute='value')|list|tojson }},
+        datasets: [{
+          data: {{ status_counts.values()|list|tojson }},
+          backgroundColor: ['#60a5fa', '#2563eb', '#a78bfa', '#2dd4bf', '#fbbf24', '#34d399', '#fb7185'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, font: { size: 9 } } } }
+      }
+    });
+  })();
+</script>
+{% endblock %}

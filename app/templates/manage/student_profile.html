@@ -1,0 +1,108 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ profile.user.full_name }} — Student Profile — PlacementPro{% endblock %}
+{% block page_title %}Student profile{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ profile.user.full_name }} &middot; {{ profile.user.email }}</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications') }}"><i class="bi bi-send-check me-1"></i>Applications</a>
+  <a class="btn btn-soft btn-sm" href="javascript:history.back()"><i class="bi bi-arrow-left me-1"></i>Back</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="profile-hero">
+        <span class="avatar avatar-lg">{{ profile.user.full_name|initials }}</span>
+        <div class="min-w-0">
+          <h5 class="profile-name">{{ profile.user.full_name }}</h5>
+          <div class="profile-meta">{{ profile.user.email }}</div>
+          <div class="mt-1"><span class="badge badge-soft-primary">{{ profile.branch or 'Branch not set' }}</span></div>
+        </div>
+      </div>
+      <div class="panel-body pt-0">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">USN</span><span class="value">{{ profile.usn or '—' }}</span></div>
+          <div class="detail-row"><span class="label">Phone</span><span class="value">{{ profile.phone or '—' }}</span></div>
+          <div class="detail-row"><span class="label">College</span><span class="value">{{ profile.college_name or '—' }}</span></div>
+          <div class="detail-row"><span class="label">CGPA</span><span class="value">{{ profile.cgpa if profile.cgpa is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">10th percentage</span><span class="value">{{ profile.tenth_percentage if profile.tenth_percentage is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">12th percentage</span><span class="value">{{ profile.twelfth_percentage if profile.twelfth_percentage is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Backlogs</span><span class="value">{{ profile.active_backlogs }} active / {{ profile.previous_backlogs }} previous</span></div>
+          <div class="detail-row"><span class="label">Graduation year</span><span class="value">{{ profile.graduation_year or '—' }}</span></div>
+          <div class="detail-row"><span class="label">Profile completion</span><span class="value">{{ profile.profile_completion }}%</span></div>
+        </div>
+        {% if profile.active_resume %}
+          <a class="btn btn-primary btn-sm w-100 mt-3" href="{{ url_for('student.download_resume', resume_id=profile.active_resume.id, portal='staff') }}"><i class="bi bi-download me-1"></i>Download resume</a>
+        {% else %}
+          <div class="alert alert-warning small mt-3 mb-0">No active resume uploaded.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-tools me-2 text-primary"></i>Skills</h6></div>
+      <div class="panel-body">
+        <div class="section-title-sm">Technical</div>
+        <div class="skill-group mb-3">{% for skill in profile.technical_skills %}<span class="chip chip-blue">{{ skill }}</span>{% else %}<span class="small text-muted">None</span>{% endfor %}</div>
+        <div class="section-title-sm">Programming</div>
+        <div class="skill-group">{% for skill in profile.programming_languages %}<span class="chip">{{ skill }}</span>{% else %}<span class="small text-muted">None</span>{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-send-check me-2 text-primary"></i>Applications</h5><span class="badge badge-soft-secondary">{{ applications|length }}</span></div>
+      {% if applications %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for application in applications %}
+                <tr>
+                  <td><span class="table-title">{{ application.drive.company.name }}</span></td>
+                  <td>{{ application.drive.job_role }}</td>
+                  <td class="text-muted">{{ application.applied_at|datefmt }}</td>
+                  <td>{{ status_badge(application.status) }}</td>
+                  <td class="text-end"><a class="btn btn-icon" href="{{ url_for('manage.application_detail', application_id=application.id) }}"><i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No applications submitted.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>Recent test attempts</h5><span class="badge badge-soft-secondary">{{ attempts|length }}</span></div>
+      {% if attempts %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Test</th><th>Category</th><th>Score</th><th>Status</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for attempt in attempts %}
+                <tr>
+                  <td><span class="table-title">{{ attempt.test.title }}</span></td>
+                  <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+                  <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+                  <td><span class="badge badge-soft-{{ 'success' if attempt.status == 'Completed' else 'warning' }}">{{ attempt.status }}</span></td>
+                  <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+                  <td class="text-end">{% if attempt.is_completed %}<a class="btn btn-icon" href="{{ url_for('aptitude.result', attempt_id=attempt.id, portal='staff') }}"><i class="bi bi-arrow-up-right"></i></a>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No aptitude attempts recorded.</div>
+      {% endif %}
+      <div class="panel-body border-top d-flex align-items-center gap-3">
+        <span class="icon-circle tone-orange"><i class="bi bi-code-slash"></i></span>
+        <div><div class="fw-bold small">{{ coding_completed }} coding problem(s) completed</div><div class="table-sub">Coding completions contribute 30% of the readiness score.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

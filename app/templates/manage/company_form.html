@@ -1,0 +1,52 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit company' if company else 'Add company' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit company' if company else 'Add company' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ company.name if company else 'Create a new employer record for placement drives.' }}</p>{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-buildings me-2 text-primary"></i>Company details</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-7">{{ field(form.name, placeholder="e.g. Infosys") }}</div>
+            <div class="col-md-5">{{ field(form.industry, placeholder="e.g. IT Services") }}</div>
+          </div>
+          {{ field(form.website, placeholder="https://company.com") }}
+          {{ field(form.description, placeholder="Brief company overview, products and hiring focus") }}
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a class="btn btn-soft" href="{{ url_for('manage.companies') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+    {% if company %}
+      <div class="panel mt-3">
+        <div class="panel-header"><h6><i class="bi bi-briefcase me-2 text-primary"></i>Related drives</h6></div>
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Role</th><th>Status</th><th>Deadline</th><th></th></tr></thead>
+            <tbody>
+              {% for drive in company.drives %}
+                <tr>
+                  <td><span class="table-title">{{ drive.job_role }}</span></td>
+                  <td><span class="badge badge-soft-{{ drive_status_class(drive.status) }}">{{ drive.status_label }}</span></td>
+                  <td>{{ drive.application_deadline|datefmt }}</td>
+                  <td class="text-end"><a class="btn btn-icon" href="{{ url_for('manage.drive_edit', drive_id=drive.id) }}"><i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="text-muted small py-3">No drives created for this company yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

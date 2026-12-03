@@ -1,0 +1,159 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state, difficulty_badge %}
+{% block title %}Coding Practice — PlacementPro{% endblock %}
+{% block page_title %}Coding practice{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Curated problems by topic and difficulty. Bookmark for later, solve externally, then mark complete to build your readiness score.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('analytics.index') }}"><i class="bi bi-bar-chart-line me-1"></i>Analytics</a>
+{% endblock %}
+{% block content %}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-orange"><i class="bi bi-code-slash"></i></span>
+      <div><div class="stat-value">{{ total_active }}</div><div class="stat-label">Problems available</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-green"><i class="bi bi-check2-circle"></i></span>
+      <div><div class="stat-value">{{ completed_count }}</div><div class="stat-label">Completed</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-blue"><i class="bi bi-bookmark"></i></span>
+      <div><div class="stat-value">{{ bookmarked_count }}</div><div class="stat-label">Bookmarked</div></div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-purple"><i class="bi bi-graph-up"></i></span>
+      <div><div class="stat-value">{{ ((completed_count * 100 / total_active)|round(0)|int) if total_active else 0 }}%</div><div class="stat-label">Completion rate</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="filter-card">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Search</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Title or description">
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label">Difficulty</label>
+          <select class="form-select form-select-sm" name="difficulty">
+            <option value="">All</option>
+            {% for item in difficulties %}<option value="{{ item }}" {{ 'selected' if difficulty == item }}>{{ item }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label">Topic</label>
+          <select class="form-select form-select-sm" name="topic">
+            <option value="">All</option>
+            {% for item in topics %}<option value="{{ item }}" {{ 'selected' if topic == item }}>{{ item }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label">Status</label>
+          <select class="form-select form-select-sm" name="status">
+            <option value="">All</option>
+            <option value="pending" {{ 'selected' if status == 'pending' }}>Not completed</option>
+            <option value="completed" {{ 'selected' if status == 'completed' }}>Completed</option>
+            <option value="bookmarked" {{ 'selected' if status == 'bookmarked' }}>Bookmarked</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-1">
+          <button class="btn btn-primary btn-sm flex-grow-1" type="submit">Filter</button>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('coding.index') }}"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-code-square me-2 text-primary"></i>Problem set</h5><span class="badge badge-soft-secondary">{{ pagination.total }} problem(s)</span></div>
+      {% if questions %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Problem</th><th>Topic</th><th>Difficulty</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              {% for question in questions %}
+                <tr>
+                  <td>
+                    <a class="table-title text-decoration-none" href="{{ url_for('coding.detail', question_id=question.id) }}">{{ question.title }}</a>
+                    <div class="table-sub text-truncate" style="max-width: 360px">{{ question.description }}</div>
+                  </td>
+                  <td><span class="category-pill">{{ question.topic }}</span></td>
+                  <td>{{ difficulty_badge(question.difficulty) }}</td>
+                  <td>
+                    {% if question.id in completed_ids %}
+                      <span class="chip chip-green"><i class="bi bi-check2"></i>Completed</span>
+                    {% elif question.id in bookmarked_ids %}
+                      <span class="chip chip-blue"><i class="bi bi-bookmark-fill"></i>Bookmarked</span>
+                    {% else %}
+                      <span class="chip">Not started</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <form method="post" action="{{ url_for('coding.toggle_bookmark', question_id=question.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button class="btn btn-icon {{ 'text-primary' if question.id in bookmarked_ids }}" type="submit" title="{{ 'Remove bookmark' if question.id in bookmarked_ids else 'Bookmark' }}"><i class="bi {{ 'bi-bookmark-fill' if question.id in bookmarked_ids else 'bi-bookmark' }}"></i></button>
+                      </form>
+                      <form method="post" action="{{ url_for('coding.toggle_complete', question_id=question.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button class="btn btn-icon {{ 'text-success' if question.id in completed_ids }}" type="submit" title="{{ 'Mark not completed' if question.id in completed_ids else 'Mark completed' }}"><i class="bi {{ 'bi-check-circle-fill' if question.id in completed_ids else 'bi-check-circle' }}"></i></button>
+                      </form>
+                      <a class="btn btn-icon" href="{{ url_for('coding.detail', question_id=question.id) }}" title="Open problem"><i class="bi bi-arrow-up-right"></i></a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+      {% else %}
+        {{ empty_state('bi-code-slash', 'No problems match your filters', 'Try another topic or difficulty, or reset the filters.', url_for('coding.index'), 'Clear filters') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-list-task me-2 text-primary"></i>Progress by topic</h5></div>
+      <div class="panel-body">
+        {% for row in progress.topics %}
+          <div class="topic-progress-row">
+            <span class="topic-name text-truncate">{{ row.topic }}</span>
+            <div class="progress"><div class="progress-bar progress-orange" style="width: {{ (row.completed * 100 / row.total)|round(0) if row.total else 0 }}%"></div></div>
+            <span class="text-muted small">{{ row.completed }}/{{ row.total }}</span>
+          </div>
+        {% else %}
+          <div class="small text-muted">No coding questions available yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-lightbulb me-2 text-primary"></i>How completion works</h6></div>
+      <div class="panel-body small text-muted">
+        <p class="mb-2">This portal does not run code. Open the problem, practise on the external platform, then return and mark it complete.</p>
+        <p class="mb-0">Coding contributes <strong>30%</strong> of your readiness score, based on the share of active problems you have completed.</p>
+      </div>
+    </div>
+
+    <div class="help-panel">
+      <h6><i class="bi bi-bookmark-star me-1"></i>Study tip</h6>
+      <p class="mb-0">Use bookmarks to build a revision list before placement drives. Complete easier topics first, then move to dynamic programming.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

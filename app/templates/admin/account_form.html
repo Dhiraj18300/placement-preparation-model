@@ -1,0 +1,31 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit student' if kind == 'student' else 'Edit TPO' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit student account' if kind == 'student' else 'Edit TPO account' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ account.full_name }} &middot; {{ account.email }}</p>{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-person-gear me-2 text-primary"></i>Account settings</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ field(form.full_name) }}
+          {{ field(form.email) }}
+          {{ field(form.is_active) }}
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a class="btn btn-soft" href="{{ url_for('admin.student_detail', user_id=account.id) if kind == 'student' else url_for('admin.tpos') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="help-panel mt-3">
+      <h6><i class="bi bi-info-circle me-1"></i>Account status</h6>
+      <p class="mb-0">Deactivating an account blocks sign-in immediately and logs the user out on their next request. Historical applications, test results and notifications are preserved.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

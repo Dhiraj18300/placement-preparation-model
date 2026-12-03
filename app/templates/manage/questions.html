@@ -1,0 +1,78 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state, difficulty_badge %}
+{% block title %}Aptitude Questions — PlacementPro{% endblock %}
+{% block page_title %}Aptitude questions{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Manage the question bank used by timed tests. Questions with attempts or test references cannot be deleted.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('manage.question_new') }}"><i class="bi bi-plus-lg me-1"></i>Add question</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.tests') }}"><i class="bi bi-journal-check me-1"></i>Tests</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label">Search question</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Question text">
+      </div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Category</label>
+      <select class="form-select form-select-sm" name="category">
+        <option value="">All</option>
+        {% for item in categories %}<option value="{{ item }}" {{ 'selected' if category == item }}>{{ item }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Status</label>
+      <select class="form-select form-select-sm" name="active">
+        <option value="">All</option>
+        <option value="1" {{ 'selected' if active == '1' }}>Active</option>
+        <option value="0" {{ 'selected' if active == '0' }}>Inactive</option>
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('manage.questions') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-patch-question me-2 text-primary"></i>Question bank</h5><span class="badge badge-soft-secondary">{{ pagination.total }} question(s)</span></div>
+  {% if questions %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Question</th><th>Category</th><th>Difficulty</th><th>Correct</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for question in questions %}
+            <tr>
+              <td>
+                <div class="table-title text-truncate" style="max-width: 440px">{{ question.question_text }}</div>
+                <div class="table-sub">ID #{{ question.id }} &middot; created {{ question.created_at|datefmt }}</div>
+              </td>
+              <td><span class="category-pill">{{ question.category }}</span></td>
+              <td>{{ difficulty_badge(question.difficulty) }}</td>
+              <td><span class="badge badge-soft-success">{{ question.correct_option }}</span></td>
+              <td><span class="badge {{ 'badge-soft-success' if question.is_active else 'badge-soft-secondary' }}">{{ 'Active' if question.is_active else 'Inactive' }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-icon" href="{{ url_for('manage.question_edit', question_id=question.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('manage.question_delete', question_id=question.id) }}" data-confirm="Delete this question? Questions used in tests or answered previously cannot be deleted.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-patch-question', 'No questions found', 'Add aptitude questions to build tests for students.', url_for('manage.question_new'), 'Add question') }}
+  {% endif %}
+</div>
+{% endblock %}

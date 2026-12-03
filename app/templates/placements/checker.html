@@ -1,0 +1,102 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Eligibility Checker — PlacementPro{% endblock %}
+{% block page_title %}Eligibility checker{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">See exactly which criteria you pass or fail for every published drive. All checks run on the server against your saved profile.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('student.profile') }}"><i class="bi bi-person-gear me-1"></i>Update profile</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-green"><i class="bi bi-check2-circle"></i></span>
+      <div><div class="stat-value">{{ eligible_count }}</div><div class="stat-label">Drives you are eligible for</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-blue"><i class="bi bi-person-badge"></i></span>
+      <div><div class="stat-value">{{ profile.profile_completion }}%</div><div class="stat-label">Profile completion</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel panel-body d-flex align-items-center gap-3">
+      <span class="icon-circle tone-purple"><i class="bi bi-mortarboard"></i></span>
+      <div><div class="stat-value">{{ profile.branch or '—' }}</div><div class="stat-label">Branch &middot; CGPA {{ profile.cgpa if profile.cgpa is not none else '—' }}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-8">
+      <label class="form-label">Search drives</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Company or job role">
+      </div>
+    </div>
+    <div class="col-lg-4 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit">Check</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('placements.checker') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if rows %}
+  <div class="panel">
+    <div class="panel-header">
+      <div><h5><i class="bi bi-check2-circle me-2 text-primary"></i>Eligibility by drive</h5><p class="text-muted">A missing profile value is treated as a failed criterion.</p></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Company &amp; role</th><th>Branches</th><th>CGPA</th><th>Deadline</th><th>Result</th><th>Details</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            {% set drive = row.drive %}
+            {% set result = row.result %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="company-logo">{{ drive.company.name[:2]|upper }}</span>
+                  <div>
+                    <div class="table-title">{{ drive.job_role }}</div>
+                    <div class="table-sub">{{ drive.company.name }} &middot; {{ drive.package_label }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="small">{{ drive.branch_names|join(', ') }}</span></td>
+              <td>{{ drive.eligibility.min_cgpa if drive.eligibility and drive.eligibility.min_cgpa is not none else 'Any' }}</td>
+              <td>
+                <span class="deadline-pill {{ 'urgent' if drive.days_left <= 3 and drive.days_left >= 0 }}">
+                  <i class="bi bi-clock"></i>{% if drive.is_expired %}Closed{% else %}{{ drive.application_deadline|datefmt }}{% endif %}
+                </span>
+              </td>
+              <td>
+                {% if result.eligible %}
+                  <span class="badge badge-soft-success"><i class="bi bi-check2 me-1"></i>Eligible</span>
+                {% else %}
+                  <span class="badge badge-soft-danger"><i class="bi bi-x me-1"></i>Not eligible</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if result.failed_checks %}
+                  <div class="small text-danger">{{ result.failed_checks|length }} failed: {{ result.failed_checks|map(attribute='label')|join(', ') }}</div>
+                {% else %}
+                  <div class="small text-success">All {{ result.checks|length }} criteria passed</div>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-soft btn-sm" href="{{ url_for('placements.eligibility', drive_id=drive.id) }}">Breakdown</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="panel">{{ empty_state('bi-check2-circle', 'No drives found', 'No published drives match your search yet. Clear the search to see all drives.') }}</div>
+{% endif %}
+{% endblock %}

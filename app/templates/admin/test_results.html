@@ -1,0 +1,78 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Test Results — Admin — PlacementPro{% endblock %}
+{% block page_title %}Test results{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Review student aptitude attempts, scores and completion status across all categories.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.questions') }}"><i class="bi bi-patch-question me-1"></i>Question bank</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.tests') }}"><i class="bi bi-journal-check me-1"></i>Tests</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label">Search student</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Name, email or USN">
+      </div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Category</label>
+      <select class="form-select form-select-sm" name="category">
+        <option value="">All categories</option>
+        {% for item in categories %}<option value="{{ item }}" {{ 'selected' if category == item }}>{{ item }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Status</label>
+      <select class="form-select form-select-sm" name="status">
+        <option value="">All statuses</option>
+        <option value="{{ completed_status }}" {{ 'selected' if status == completed_status }}>Completed</option>
+        <option value="{{ expired_status }}" {{ 'selected' if status == expired_status }}>Expired</option>
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('admin.test_results') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-clipboard-data me-2 text-primary"></i>Attempts</h5><span class="badge badge-soft-secondary">{{ pagination.total }} attempt(s)</span></div>
+  {% if attempts %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Student</th><th>Test</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for attempt in attempts %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ attempt.student.user.full_name|initials }}</span>
+                  <div><div class="person-name">{{ attempt.student.user.full_name }}</div><div class="person-email">{{ attempt.student.usn or attempt.student.user.email }}</div></div>
+                </div>
+              </td>
+              <td><span class="table-title">{{ attempt.test.title }}</span></td>
+              <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+              <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+              <td>
+                {% if attempt.percentage is not none %}
+                  <span class="fw-bold {{ 'text-success' if attempt.percentage_value >= 70 else ('text-danger' if attempt.percentage_value < 40 else 'text-warning') }}">{{ attempt.percentage_value }}%</span>
+                {% else %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td><span class="badge badge-soft-{{ 'success' if attempt.status == completed_status else 'warning' }}">{{ attempt.status }}</span></td>
+              <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+              <td class="text-end">{% if attempt.is_completed %}<a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.result', attempt_id=attempt.id, portal='staff') }}">Review</a>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-clipboard-data', 'No test attempts found', 'Attempts appear once students start aptitude tests. Adjust filters or check back later.') }}
+  {% endif %}
+</div>
+{% endblock %}

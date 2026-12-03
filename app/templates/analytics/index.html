@@ -1,0 +1,244 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Performance Analytics — PlacementPro{% endblock %}
+{% block page_title %}Performance analytics{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">A weighted readiness score built from aptitude (25%), logical reasoning (20%), technical knowledge (25%) and coding (30%).</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.index') }}"><i class="bi bi-lightbulb me-1"></i>Take a test</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('coding.index') }}"><i class="bi bi-code-slash me-1"></i>Practise coding</a>
+{% endblock %}
+{% block content %}
+{% if not readiness.complete %}
+  <div class="alert alert-warning">
+    <i class="bi bi-info-circle me-2"></i>
+    <strong>Readiness score is incomplete.</strong> A reliable overall score needs data in all four components. Still missing:
+    <strong>{{ readiness.missing_components|join(', ') }}</strong>. Component scores below show whatever data is available.
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-speedometer2 me-2 text-primary"></i>Readiness score</h5></div>
+      <div class="panel-body text-center">
+        <div class="readiness-ring mx-auto" style="--value: {{ readiness.overall if readiness.complete else 0 }}; --ring-color: {{ '#059669' if readiness.complete and readiness.overall >= 70 else ('#ea580c' if readiness.complete and readiness.overall < 50 else '#2563eb') }}">
+          <div class="ring-inner"><b>{{ readiness.overall if readiness.complete else '—' }}</b><span>{{ 'out of 100' if readiness.complete else 'Not complete' }}</span></div>
+        </div>
+        <div class="mt-3">
+          {% if readiness.complete %}
+            <span class="badge {{ 'badge-soft-success' if readiness.overall >= 70 else ('badge-soft-danger' if readiness.overall < 50 else 'badge-soft-warning') }}">
+              {{ 'Placement ready' if readiness.overall >= 70 else ('Needs focused preparation' if readiness.overall < 50 else 'Making progress') }}
+            </span>
+            <div class="small text-muted mt-2">Based on {{ readiness.attempt_total }} completed aptitude test(s) and {{ readiness.coding.completed }} coding problem(s).</div>
+          {% else %}
+            <div class="small text-muted mt-2">Complete the missing components to unlock your weighted score.</div>
+          {% endif %}
+        </div>
+        <div class="divider-soft"></div>
+        <div class="stat-inline justify-content-center">
+          <div class="item"><b>{{ stats.attempts }}</b><span>Tests</span></div>
+          <div class="item"><b>{{ stats.average }}%</b><span>Average</span></div>
+          <div class="item"><b>{{ readiness.coding.completed }}/{{ readiness.coding.total }}</b><span>Coding</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-bar-chart-line me-2 text-primary"></i>Component breakdown</h5></div>
+      <div class="panel-body">
+        <div class="chart-box chart-box-sm"><canvas id="componentChart" aria-label="Readiness component chart" role="img"></canvas></div>
+        <div class="row g-2 mt-2">
+          {% for component in readiness.components %}
+            <div class="col-6">
+              <div class="metric-row">
+                <span class="metric-label"><span class="legend-dot" style="background: {{ component.color }}"></span>{{ component.label }} ({{ component.weight }}%)</span>
+                <span class="metric-value">{{ component.score ~ '%' if component.has_data else 'No data' }}</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Performance trend</h5><p class="text-muted">Most recent completed attempts, in order.</p></div>
+      <div class="panel-body">
+        {% if readiness.trend %}
+          <div class="chart-box"><canvas id="trendChart" aria-label="Performance trend chart" role="img"></canvas></div>
+        {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-icon"><i class="bi bi-graph-up"></i></div>
+            <h5>No trend data yet</h5>
+            <p>Complete at least one aptitude test and your score trend will appear here.</p>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('aptitude.index') }}">Take a test</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-compass me-2 text-primary"></i>Focus areas</h5></div>
+      <div class="panel-body">
+        {% if readiness.strongest %}
+          <div class="section-title-sm">Strongest</div>
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="icon-circle tone-green"><i class="bi {{ readiness.strongest.icon }}"></i></span>
+            <div><div class="fw-bold small">{{ readiness.strongest.label }}</div><div class="table-sub">{{ readiness.strongest.score }}% average</div></div>
+          </div>
+        {% endif %}
+        {% if readiness.weakest %}
+          <div class="section-title-sm">Needs attention</div>
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="icon-circle tone-orange"><i class="bi {{ readiness.weakest.icon }}"></i></span>
+            <div><div class="fw-bold small">{{ readiness.weakest.label }}</div><div class="table-sub">{{ readiness.weakest.score }}% average</div></div>
+          </div>
+        {% endif %}
+        <div class="section-title-sm">Recommended next steps</div>
+        <ul class="list-clean">
+          {% for suggestion in readiness.suggestions %}
+            <li><i class="bi bi-arrow-right-circle text-primary mt-1"></i><span class="small text-secondary">{{ suggestion }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-clipboard-data me-2 text-primary"></i>Aptitude by category</h5></div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead><tr><th>Category</th><th>Attempts</th><th>Average</th></tr></thead>
+          <tbody>
+            {% for row in performance %}
+              <tr>
+                <td><span class="table-title">{{ row.category }}</span></td>
+                <td>{{ row.attempts }}</td>
+                <td>{% if row.average is not none %}<span class="fw-bold {{ 'text-success' if row.average >= 70 else ('text-danger' if row.average < 40 else 'text-warning') }}">{{ row.average }}%</span>{% else %}<span class="text-muted">No data</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-code-slash me-2 text-primary"></i>Coding progress by topic</h5></div>
+      <div class="panel-body">
+        {% for row in coding_progress.topics %}
+          <div class="topic-progress-row">
+            <span class="topic-name text-truncate">{{ row.topic }}</span>
+            <div class="progress"><div class="progress-bar progress-orange" style="width: {{ (row.completed * 100 / row.total)|round(0) if row.total else 0 }}%"></div></div>
+            <span class="text-muted small">{{ row.completed }}/{{ row.total }}</span>
+          </div>
+        {% else %}
+          <div class="small text-muted">No coding questions available yet.</div>
+        {% endfor %}
+        <div class="divider-soft"></div>
+        <div class="d-flex justify-content-between small">
+          <span class="text-muted">Bookmarked problems</span>
+          <span class="fw-bold">{{ readiness.coding.bookmarked }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel mt-3">
+  <div class="panel-header"><h5><i class="bi bi-clock-history me-2 text-primary"></i>Recent completed tests</h5><a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.history') }}">Full history</a></div>
+  {% if recent_attempts %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Test</th><th>Category</th><th>Score</th><th>Percentage</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+        <tbody>
+          {% for attempt in recent_attempts %}
+            <tr>
+              <td><span class="table-title">{{ attempt.test.title }}</span></td>
+              <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+              <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+              <td class="fw-bold">{{ attempt.percentage_value }}%</td>
+              <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+              <td class="text-end"><a class="btn btn-soft btn-sm" href="{{ url_for('aptitude.result', attempt_id=attempt.id) }}">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty_state('bi-journal-check', 'No completed tests', 'Your completed tests will appear here with links to a full review.', url_for('aptitude.index'), 'Browse tests') }}
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    if (typeof Chart === 'undefined') return;
+
+    const componentCanvas = document.getElementById('componentChart');
+    if (componentCanvas) {
+      new Chart(componentCanvas, {
+        type: 'bar',
+        data: {
+          labels: {{ readiness.components|map(attribute='label')|list|tojson }},
+          datasets: [{
+            label: 'Score %',
+            data: {{ readiness.components|map(attribute='score')|list|tojson }},
+            backgroundColor: {{ readiness.components|map(attribute='color')|list|tojson }},
+            borderRadius: 6,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef2f8' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    {% if readiness.trend %}
+    const trendCanvas = document.getElementById('trendChart');
+    if (trendCanvas) {
+      new Chart(trendCanvas, {
+        type: 'line',
+        data: {
+          labels: {{ readiness.trend|map(attribute='label')|list|tojson }},
+          datasets: [{
+            label: 'Score %',
+            data: {{ readiness.trend|map(attribute='score')|list|tojson }},
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, .10)',
+            fill: true,
+            tension: .35,
+            pointRadius: 3,
+            pointBackgroundColor: '#2563eb'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' }, grid: { color: '#eef2f8' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+    {% endif %}
+  })();
+</script>
+{% endblock %}

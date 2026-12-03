@@ -1,0 +1,95 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit drive' if drive else 'New drive' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit placement drive' if drive else 'Create placement drive' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ drive.job_role ~ ' at ' ~ drive.company.name if drive else 'Define the role, dates and eligibility rules for a new opportunity.' }}</p>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-briefcase me-2 text-primary"></i>Drive details</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-building"></i>Company and role</div>
+            <div class="row">
+              <div class="col-md-6">{{ field(form.company_id) }}</div>
+              <div class="col-md-6">{{ field(form.job_role, placeholder="e.g. Software Engineer Trainee") }}</div>
+              <div class="col-md-4">{{ field(form.package_lpa) }}</div>
+              <div class="col-md-4">{{ field(form.location, placeholder="e.g. Bengaluru") }}</div>
+              <div class="col-md-4">{{ field(form.openings) }}</div>
+            </div>
+            {{ field(form.job_description, placeholder="Responsibilities, selection process and other details") }}
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-calendar-range"></i>Application window</div>
+            <div class="row">
+              <div class="col-md-4">{{ field(form.status) }}</div>
+              <div class="col-md-4">{{ field(form.application_open_date) }}</div>
+              <div class="col-md-4">{{ field(form.application_deadline) }}</div>
+            </div>
+            <div class="soft-note small"><i class="bi bi-info-circle me-1"></i>A drive can only be published while its deadline is today or in the future.</div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-funnel"></i>Eligibility criteria</div>
+            <div class="mb-3">
+              <label class="form-label required">Eligible branches</label>
+              <div class="form-check-grid">
+                {% for value, label in form.branches.choices %}
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="branches" value="{{ value }}" id="branch-{{ value }}" {{ 'checked' if value in (form.branches.data or []) }}>
+                    <label class="form-check-label" for="branch-{{ value }}">{{ label }}</label>
+                  </div>
+                {% endfor %}
+              </div>
+              {% for error in form.branches.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              <div class="form-text">Select every branch that may apply. At least one branch is required.</div>
+            </div>
+            {{ field(form.required_skills, placeholder="e.g. Python, SQL, Communication") }}
+            <div class="row">
+              <div class="col-md-4">{{ field(form.min_cgpa) }}</div>
+              <div class="col-md-4">{{ field(form.max_active_backlogs) }}</div>
+              <div class="col-md-4">{{ field(form.max_previous_backlogs) }}</div>
+              <div class="col-md-4">{{ field(form.min_tenth_percentage) }}</div>
+              <div class="col-md-4">{{ field(form.min_twelfth_percentage) }}</div>
+              <div class="col-md-4">{{ field(form.graduation_year) }}</div>
+            </div>
+            <div class="soft-note small"><i class="bi bi-info-circle me-1"></i>Leave a criterion blank to skip it. CGPA, percentages and backlog limits are checked by the server at application time.</div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-soft" href="{{ url_for('manage.drives') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-lightbulb me-2 text-primary"></i>Publishing checklist</h6></div>
+      <div class="panel-body small text-muted">
+        <ul class="ps-3 mb-0">
+          <li>Company and role are accurate.</li>
+          <li>Deadline leaves students enough time.</li>
+          <li>Eligible branches and CGPA match the company brief.</li>
+          <li>Required skills are specific and interview-relevant.</li>
+          <li>Job description explains the selection process.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-shield-check me-2 text-primary"></i>Data safeguards</h6></div>
+      <div class="panel-body small text-muted">
+        <p class="mb-2">Applications are unique per student and drive. A drive with applications cannot be deleted, so close it instead to preserve history.</p>
+        <p class="mb-0">Publishing a drive creates an in-app notification for eligible students.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

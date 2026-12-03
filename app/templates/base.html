@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Smart Placement Preparation and Opportunity Management Portal">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}
+  <div class="public-shell">
+    <nav class="landing-nav">
+      <div class="container d-flex align-items-center justify-content-between">
+        <a class="brand brand-dark" href="{{ url_for('main.index') }}">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="36" height="36">
+          <span>Placement<span class="brand-accent">Pro</span></span>
+        </a>
+        <div class="d-none d-lg-flex align-items-center gap-4 landing-links">
+          <a href="{{ url_for('main.index') }}#features">Features</a>
+          <a href="{{ url_for('main.index') }}#how-it-works">How it works</a>
+          {% if featured_drives is defined and featured_drives %}
+            <a href="{{ url_for('main.index') }}#drives">Placement drives</a>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          {% if current_user.is_authenticated %}
+            <a class="btn btn-primary btn-sm px-3" href="{{ dashboard_url }}">Open dashboard</a>
+          {% else %}
+            <a class="btn btn-link text-decoration-none d-none d-sm-inline-flex" href="{{ url_for('auth.login') }}">Sign in</a>
+            <a class="btn btn-primary btn-sm px-3" href="{{ url_for('auth.register') }}">Get started</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+    {% block content %}{% endblock %}
+    <footer class="landing-footer">
+      <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+        <div class="brand brand-dark small">
+          <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="28" height="28">
+          <span>Placement<span class="brand-accent">Pro</span></span>
+        </div>
+        <p class="mb-0 small text-muted">Smart Placement Preparation &amp; Opportunity Management Portal &middot; {{ current_year }}</p>
+        <div class="small text-muted">Built with Flask, MySQL &amp; Bootstrap</div>
+      </div>
+    </footer>
+  </div>
+{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

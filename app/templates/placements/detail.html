@@ -1,0 +1,122 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ drive.job_role }} at {{ drive.company.name }} — PlacementPro{% endblock %}
+{% block page_title %}{{ drive.job_role }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ drive.company.name }} &middot; {{ drive.location or 'Multiple locations' }} &middot; {{ drive.package_label }}</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('placements.index') }}"><i class="bi bi-arrow-left me-1"></i>All drives</a>
+  {% if current_user.role.value == 'student' %}
+    <a class="btn btn-soft btn-sm" href="{{ url_for('placements.eligibility', drive_id=drive.id) }}"><i class="bi bi-check2-circle me-1"></i>Full eligibility check</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="panel-header">
+        <div class="d-flex align-items-center gap-3">
+          <span class="company-logo" style="width: 54px; height: 54px; border-radius: 14px; font-size: 1rem">{{ drive.company.name[:2]|upper }}</span>
+          <div>
+            <h5 class="mb-1">{{ drive.company.name }}</h5>
+            <div class="text-muted small">{{ drive.company.industry or 'Industry not specified' }}{% if drive.company.website %} &middot; <a href="{{ drive.company.website }}" target="_blank" rel="noopener noreferrer">Company website <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}</div>
+          </div>
+        </div>
+        <span class="badge badge-soft-{{ drive_status_class(drive.status) }}">{{ drive.status_label }}</span>
+      </div>
+      <div class="panel-body">
+        <div class="meta-grid mb-3">
+          <div class="meta-box"><span>Package</span><b>{{ drive.package_label }}</b></div>
+          <div class="meta-box"><span>Location</span><b>{{ drive.location or 'Not specified' }}</b></div>
+          <div class="meta-box"><span>Openings</span><b>{{ drive.openings or 'Not specified' }}</b></div>
+          <div class="meta-box"><span>Applications open</span><b>{{ drive.application_open_date|datefmt }}</b></div>
+          <div class="meta-box"><span>Deadline</span><b>{{ drive.application_deadline|datefmt }}</b></div>
+          <div class="meta-box"><span>Eligible branches</span><b>{{ drive.branch_names|join(', ') }}</b></div>
+        </div>
+
+        <div class="section-title-sm">Job description</div>
+        <div class="small text-secondary mb-3" style="line-height: 1.8">{{ drive.job_description|default('The company has not provided a detailed description yet.', true)|nl2br }}</div>
+
+        <div class="section-title-sm">Required skills</div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for skill in drive.required_skill_names %}<span class="chip chip-blue">{{ skill }}</span>{% else %}<span class="small text-muted">No specific skills are required for this drive.</span>{% endfor %}
+        </div>
+
+        <div class="section-title-sm">Eligibility criteria</div>
+        <table class="criteria-table">
+          <tr><td class="criterion-name">Minimum CGPA</td><td class="text-end">{{ drive.eligibility.min_cgpa if drive.eligibility and drive.eligibility.min_cgpa is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">Eligible branches</td><td class="text-end">{{ drive.branch_names|join(', ') }}</td></tr>
+          <tr><td class="criterion-name">Active backlogs</td><td class="text-end">{{ drive.eligibility.max_active_backlogs if drive.eligibility and drive.eligibility.max_active_backlogs is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">Previous backlogs</td><td class="text-end">{{ drive.eligibility.max_previous_backlogs if drive.eligibility and drive.eligibility.max_previous_backlogs is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">10th percentage</td><td class="text-end">{{ drive.eligibility.min_tenth_percentage if drive.eligibility and drive.eligibility.min_tenth_percentage is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">12th / Diploma percentage</td><td class="text-end">{{ drive.eligibility.min_twelfth_percentage if drive.eligibility and drive.eligibility.min_twelfth_percentage is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">Graduation year</td><td class="text-end">{{ drive.eligibility.graduation_year if drive.eligibility and drive.eligibility.graduation_year is not none else 'Not specified' }}</td></tr>
+          <tr><td class="criterion-name">Required skills</td><td class="text-end">{{ drive.required_skill_names|join(', ') or 'Not specified' }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if current_user.role.value == 'student' %}
+      <div class="panel mb-3 sticky-sidebar">
+        <div class="panel-header"><h5><i class="bi bi-check2-circle me-2 text-primary"></i>Your eligibility</h5></div>
+        <div class="panel-body">
+          {% if result %}
+            <div class="result-banner {{ 'eligible' if result.eligible else 'ineligible' }} mb-3">
+              <span class="result-icon"><i class="bi {{ 'bi-check2-circle' if result.eligible else 'bi-x-circle' }}"></i></span>
+              <div>
+                <div class="fw-bold">{{ 'You are eligible' if result.eligible else 'You are not eligible' }}</div>
+                <div class="small">{{ result.summary }}</div>
+              </div>
+            </div>
+            <div class="check-item"><span class="check-icon {{ 'pass' if result.eligible else 'fail' }}"><i class="bi {{ 'bi-check-lg' if result.eligible else 'bi-x-lg' }}"></i></span><div><div class="check-title">Overall result</div><div class="check-meta">{{ result.passed_count }} of {{ result.checks|length }} criteria passed</div></div></div>
+            {% for check in result.failed_checks[:4] %}
+              <div class="check-item"><span class="check-icon fail"><i class="bi bi-x-lg"></i></span><div><div class="check-title">{{ check.label }}</div><div class="check-meta">Required: {{ check.required }} &middot; Yours: {{ check.actual }}</div></div></div>
+            {% endfor %}
+            {% if result.failed_checks|length > 4 %}<div class="small text-muted mt-2">+{{ result.failed_checks|length - 4 }} more failed criteria. See the full breakdown.</div>{% endif %}
+          {% else %}
+            <div class="alert alert-info small mb-3">Complete your profile to see a personalised eligibility result.</div>
+            <a class="btn btn-primary btn-sm w-100" href="{{ url_for('student.profile') }}">Complete profile</a>
+          {% endif %}
+
+          <div class="divider-soft"></div>
+
+          {% if application %}
+            <div class="small text-muted mb-1">Your application</div>
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              {{ status_badge(application.status) }}
+              <span class="small text-muted">{{ application.applied_at|datefmt }}</span>
+            </div>
+            <a class="btn btn-soft btn-sm w-100" href="{{ url_for('student.application_detail', application_id=application.id) }}">Track application</a>
+          {% elif not drive.is_open %}
+            <div class="alert alert-warning small mb-2"><i class="bi bi-clock me-1"></i>This drive is not currently accepting applications.</div>
+            <button class="btn btn-secondary btn-sm w-100" disabled>Applications closed</button>
+          {% elif result and result.eligible %}
+            <form method="post" action="{{ url_for('placements.apply', drive_id=drive.id) }}" data-confirm="Submit your application for {{ drive.job_role }} at {{ drive.company.name }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-send me-1"></i>Apply for this drive</button>
+            </form>
+            <div class="small text-muted mt-2 text-center">Your saved profile and resume will be visible to placement staff.</div>
+          {% else %}
+            <a class="btn btn-soft btn-sm w-100" href="{{ url_for('placements.eligibility', drive_id=drive.id) }}">See why you are not eligible</a>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="panel mb-3">
+        <div class="panel-header"><h5><i class="bi bi-staff me-2 text-primary"></i>Staff view</h5></div>
+        <div class="panel-body small text-muted">
+          <p>You are viewing this drive as {{ current_user.role_label }}.</p>
+          <a class="btn btn-soft btn-sm w-100 mb-2" href="{{ url_for('manage.drive_eligible_students', drive_id=drive.id) }}">View eligible students</a>
+          <a class="btn btn-soft btn-sm w-100" href="{{ url_for('manage.drive_edit', drive_id=drive.id) }}">Edit drive</a>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="help-panel">
+      <h6><i class="bi bi-shield-check me-1"></i>Fair application process</h6>
+      <p class="mb-0">Eligibility is evaluated by the server, not your browser. Ineligible, expired and duplicate applications are rejected automatically.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

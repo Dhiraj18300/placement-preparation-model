@@ -1,0 +1,114 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Application #{{ application.id }} — PlacementPro{% endblock %}
+{% block page_title %}Application details{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Complete status history for {{ application.drive.job_role }} at {{ application.drive.company.name }}.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('student.applications') }}"><i class="bi bi-arrow-left me-1"></i>All applications</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('placements.detail', drive_id=application.drive.id) }}"><i class="bi bi-briefcase me-1"></i>View drive</a>
+{% endblock %}
+{% block content %}
+{% set flow = ['Applied', 'Shortlisted', 'Aptitude Test', 'Technical Interview', 'HR Interview', 'Selected'] %}
+{% set current_status = application.status.value %}
+{% set current_pos = flow.index(current_status) if current_status in flow else -1 %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="application-summary">
+        <span class="company-logo">{{ application.drive.company.name[:2]|upper }}</span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h5 class="mb-0 fw-bold">{{ application.drive.job_role }}</h5>
+            {{ status_badge(application.status) }}
+          </div>
+          <div class="text-muted small mt-1">{{ application.drive.company.name }} &middot; {{ application.drive.location or 'Multiple locations' }} &middot; {{ application.drive.package_label }}</div>
+        </div>
+        <div class="text-end d-none d-sm-block">
+          <div class="small text-muted">Applied on</div>
+          <div class="fw-semibold">{{ application.applied_at|datefmt }}</div>
+        </div>
+      </div>
+      <div class="panel-body border-top">
+        {% if current_status == 'Rejected' %}
+          <div class="alert alert-danger mb-3"><i class="bi bi-x-circle me-1"></i>This application was not taken forward. Review the remarks in the history below and keep preparing for other opportunities.</div>
+        {% endif %}
+        <div class="status-steps mb-2">
+          {% for step in flow %}
+            <div class="status-step {% if current_status == 'Rejected' %}rejected{% elif loop.index0 < current_pos %}done{% elif loop.index0 == current_pos %}current{% endif %}">
+              {% if loop.index0 < current_pos %}<i class="bi bi-check2 me-1"></i>{% endif %}{{ step }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-clock-history me-2 text-primary"></i>Status history</h5></div>
+      <div class="panel-body">
+        <div class="timeline">
+          {% for entry in application.history|reverse %}
+            <div class="timeline-item {{ 'latest' if loop.first }}">
+              <span class="timeline-dot"></span>
+              <div class="timeline-date">{{ entry.changed_at|datetimefmt }}</div>
+              <div class="timeline-title">{{ entry.status.value }}{% if entry.changed_by %} <span class="text-muted fw-normal small">by {{ entry.changed_by.full_name }}</span>{% endif %}</div>
+              {% if entry.remarks %}<div class="timeline-remark">{{ entry.remarks }}</div>{% endif %}
+            </div>
+          {% else %}
+            <div class="text-muted small">No history entries recorded.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-briefcase me-2 text-primary"></i>Drive overview</h5></div>
+      <div class="panel-body">
+        <div class="meta-grid mb-3">
+          <div class="meta-box"><span>Company</span><b>{{ application.drive.company.name }}</b></div>
+          <div class="meta-box"><span>Package</span><b>{{ application.drive.package_label }}</b></div>
+          <div class="meta-box"><span>Location</span><b>{{ application.drive.location or 'Not specified' }}</b></div>
+          <div class="meta-box"><span>Openings</span><b>{{ application.drive.openings or 'Not specified' }}</b></div>
+          <div class="meta-box"><span>Deadline</span><b>{{ application.drive.application_deadline|datefmt }}</b></div>
+          <div class="meta-box"><span>Drive status</span><b>{{ application.drive.status_label }}</b></div>
+        </div>
+        <div class="section-title-sm">Job description</div>
+        <div class="small text-secondary" style="line-height: 1.75">{{ application.drive.job_description|default('No description provided.', true)|nl2br }}</div>
+        <div class="divider-soft"></div>
+        <div class="section-title-sm">Required skills</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% for skill in application.drive.required_skill_names %}<span class="chip chip-blue">{{ skill }}</span>{% else %}<span class="text-muted small">No specific skills listed.</span>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-info-circle me-2 text-primary"></i>Application summary</h5></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">Application ID</span><span class="value">#{{ application.id }}</span></div>
+          <div class="detail-row"><span class="label">Current status</span><span class="value">{{ status_badge(application.status) }}</span></div>
+          <div class="detail-row"><span class="label">Applied on</span><span class="value">{{ application.applied_at|datetimefmt }}</span></div>
+          <div class="detail-row"><span class="label">Last updated</span><span class="value">{{ application.status_updated_at|datetimefmt }}</span></div>
+          <div class="detail-row"><span class="label">Updated by</span><span class="value">{{ application.updated_by.full_name if application.updated_by else 'Placement cell' }}</span></div>
+          <div class="detail-row"><span class="label">Student</span><span class="value">{{ current_user.full_name }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-shield-check me-2 text-primary"></i>What happens next?</h6></div>
+      <div class="panel-body small text-muted">
+        <p class="mb-2">The placement cell updates your status after each selection stage. You will also receive an in-app notification whenever the status changes.</p>
+        <p class="mb-0">This application is an internal placement-cell record. The portal does not submit data directly to the company.</p>
+      </div>
+    </div>
+
+    <div class="help-panel">
+      <h6><i class="bi bi-envelope me-1"></i>Need help?</h6>
+      <p class="mb-0">Contact your Training &amp; Placement Officer if a status looks incorrect or if you need application support.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

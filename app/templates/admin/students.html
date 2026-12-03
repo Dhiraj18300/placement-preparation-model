@@ -1,0 +1,89 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Students — Admin — PlacementPro{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Manage student accounts, inspect academic profiles and deactivate access when required.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications_export') }}"><i class="bi bi-download me-1"></i>Export applications</a>
+{% endblock %}
+{% block content %}
+<div class="filter-card">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-lg-5">
+      <label class="form-label">Search</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Name, email, USN or college">
+      </div>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Branch</label>
+      <select class="form-select form-select-sm" name="branch">
+        <option value="">All branches</option>
+        {% for option in branches %}<option value="{{ option }}" {{ 'selected' if branch == option }}>{{ option }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label">Account</label>
+      <select class="form-select form-select-sm" name="active">
+        <option value="">All</option>
+        <option value="1" {{ 'selected' if active == '1' }}>Active</option>
+        <option value="0" {{ 'selected' if active == '0' }}>Deactivated</option>
+      </select>
+    </div>
+    <div class="col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary btn-sm flex-grow-1" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-soft btn-sm" href="{{ url_for('admin.students') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-header"><h5><i class="bi bi-mortarboard me-2 text-primary"></i>Student accounts</h5><span class="badge badge-soft-secondary">{{ pagination.total }} student(s)</span></div>
+  {% if students %}
+    <div class="table-responsive">
+      <table class="table table-modern">
+        <thead><tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Graduation</th><th>Applications</th><th>Account</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+          {% for user in students %}
+            {% set profile = user.profile %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar">{{ user.full_name|initials }}</span>
+                  <div>
+                    <div class="person-name">{{ user.full_name }}</div>
+                    <div class="person-email">{{ user.email }}{% if profile and profile.usn %} &middot; {{ profile.usn }}{% endif %}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{% if profile and profile.branch %}<span class="category-pill">{{ profile.branch }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              <td>{% if profile and profile.cgpa is not none %}<span class="fw-semibold">{{ profile.cgpa }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+              <td>{{ profile.graduation_year if profile and profile.graduation_year else '—' }}</td>
+              <td>{% if profile %}<span class="badge badge-soft-info">{{ profile.applications|length }}</span>{% else %}0{% endif %}</td>
+              <td><span class="badge {{ 'badge-soft-success' if user.is_active else 'badge-soft-danger' }}">{{ 'Active' if user.is_active else 'Inactive' }}</span></td>
+              <td>
+                <div class="row-actions">
+                  <a class="btn btn-icon" href="{{ url_for('admin.student_detail', user_id=user.id) }}" title="View profile"><i class="bi bi-eye"></i></a>
+                  <a class="btn btn-icon" href="{{ url_for('admin.student_edit', user_id=user.id) }}" title="Edit account"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{{ url_for('admin.student_toggle', user_id=user.id) }}" data-confirm="{{ 'Deactivate' if user.is_active else 'Activate' }} {{ user.full_name }}'s account?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-icon {{ 'text-danger' if user.is_active else 'text-success' }}" type="submit" title="{{ 'Deactivate' if user.is_active else 'Activate' }}"><i class="bi {{ 'bi-person-slash' if user.is_active else 'bi-person-check' }}"></i></button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin.student_reset_password', user_id=user.id) }}" data-confirm="Reset {{ user.full_name }}'s password? A temporary password will be generated.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-icon" type="submit" title="Reset password"><i class="bi bi-key"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-body pt-0">{% include "_pagination.html" %}</div>
+  {% else %}
+    {{ empty_state('bi-mortarboard', 'No students found', 'Adjust the filters or wait for students to register.', url_for('admin.students'), 'Clear filters') }}
+  {% endif %}
+</div>
+{% endblock %}

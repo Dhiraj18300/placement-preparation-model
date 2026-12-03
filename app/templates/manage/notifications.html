@@ -1,0 +1,102 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}Notifications — PlacementPro{% endblock %}
+{% block page_title %}Notifications &amp; announcements{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Send in-app announcements to students, TPOs or administrators, and review recent delivery.</p>{% endblock %}
+{% block page_actions %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if unread_notifications %}
+      <form method="post" action="{{ url_for('manage.notifications_mark_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-soft btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i>Mark my notifications read</button>
+      </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('manage.deadline_reminders') }}" data-confirm="Send deadline reminders for eligible drives closing within 3 days?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-soft btn-sm" type="submit"><i class="bi bi-alarm me-1"></i>Send deadline reminders</button>
+    </form>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-megaphone me-2 text-primary"></i>Compose notification</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ field(form.title, placeholder="Short, clear subject") }}
+          {{ field(form.message, placeholder="What should recipients know or do?") }}
+          <div class="row">
+            <div class="col-md-6">{{ field(form.category) }}</div>
+            <div class="col-md-6">{{ field(form.audience) }}</div>
+          </div>
+          {{ field(form.link, placeholder="/placements/5") }}
+          {{ form.submit(class="btn btn-primary w-100") }}
+        </form>
+      </div>
+      <div class="panel-body border-top small text-muted">
+        <i class="bi bi-info-circle me-1"></i>Notifications are delivered instantly to the in-app inbox. Links must be relative paths on this site.
+      </div>
+    </div>
+
+    <div class="panel mt-3">
+      <div class="panel-header"><h6><i class="bi bi-bar-chart me-2 text-primary"></i>Sent by category</h6></div>
+      <div class="panel-body">
+        {% for category, count in category_counts.items() %}
+          <div class="metric-row"><span class="metric-label">{{ category }}</span><span class="metric-value">{{ count }}</span></div>
+        {% else %}
+          <div class="small text-muted">No notifications sent yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-inbox me-2 text-primary"></i>Recent notifications</h5><span class="badge badge-soft-secondary">Latest 100</span></div>
+      {% if notifications %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Recipient</th><th>Notification</th><th>Category</th><th>Read</th><th>Sent</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for notification in notifications %}
+                <tr>
+                  <td>
+                    <div class="person-cell">
+                      <span class="avatar avatar-sm">{{ notification.user.full_name|initials }}</span>
+                      <div><div class="person-name">{{ notification.user.full_name }}</div><div class="person-email">{{ notification.user.role.value|capitalize }}</div></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="table-title text-truncate" style="max-width: 300px">{{ notification.title }}</div>
+                    <div class="table-sub text-truncate" style="max-width: 300px">{{ notification.message }}</div>
+                  </td>
+                  <td><span class="category-pill">{{ notification.category }}</span></td>
+                  <td><span class="badge {{ 'badge-soft-success' if notification.is_read else 'badge-soft-warning' }}">{{ 'Read' if notification.is_read else 'Unread' }}</span></td>
+                  <td class="text-muted">{{ notification.created_at|datetimefmt }}</td>
+                  <td class="text-end">
+                    {% if current_user.role.value == 'admin' %}
+                      <form method="post" action="{{ url_for('manage.notification_delete', notification_id=notification.id) }}" data-confirm="Delete this notification for {{ notification.user.full_name }}?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-icon text-danger" type="submit" title="Delete"><i class="bi bi-trash3"></i></button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-bell-slash"></i></div>
+          <h5>No notifications sent</h5>
+          <p>Use the composer to send your first announcement.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

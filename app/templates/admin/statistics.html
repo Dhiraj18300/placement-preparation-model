@@ -1,0 +1,145 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}System Statistics — PlacementPro{% endblock %}
+{% block page_title %}System statistics{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Aggregate placement, preparation and account metrics for reporting.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('manage.applications_export') }}"><i class="bi bi-download me-1"></i>Export applications</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid mb-3">
+  <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-blue"><i class="bi bi-mortarboard"></i></span><div><div class="stat-value">{{ stats.students }}</div><div class="stat-label">Students</div></div></div>
+  <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-purple"><i class="bi bi-buildings"></i></span><div><div class="stat-value">{{ stats.companies }}</div><div class="stat-label">Companies</div></div></div>
+  <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-teal"><i class="bi bi-briefcase"></i></span><div><div class="stat-value">{{ stats.drives }}</div><div class="stat-label">Placement drives</div></div></div>
+  <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-green"><i class="bi bi-award"></i></span><div><div class="stat-value">{{ stats.selected_students }}</div><div class="stat-label">Students selected</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-bar-chart-line me-2 text-primary"></i>Applications by month</h5></div>
+      <div class="panel-body"><div class="chart-box"><canvas id="monthlyChart" aria-label="Monthly applications chart" role="img"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-pie-chart me-2 text-primary"></i>Status distribution</h5></div>
+      <div class="panel-body"><div class="chart-box"><canvas id="statusChart" aria-label="Application status chart" role="img"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-people me-2 text-primary"></i>Accounts</h5></div>
+      <div class="panel-body">
+        {% for role, count in stats.role_counts.items() %}
+          <div class="metric-row"><span class="metric-label">{{ role.value|capitalize }}</span><span class="metric-value">{{ count }}</span></div>
+        {% endfor %}
+        <div class="metric-row"><span class="metric-label">Total users</span><span class="metric-value">{{ stats.role_counts.values()|sum }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>Preparation</h5></div>
+      <div class="panel-body">
+        <div class="metric-row"><span class="metric-label">Aptitude attempts</span><span class="metric-value">{{ stats.attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Completed</span><span class="metric-value">{{ stats.completed_attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Expired</span><span class="metric-value">{{ stats.expired_attempts }}</span></div>
+        <div class="metric-row"><span class="metric-label">Coding questions</span><span class="metric-value">{{ stats.coding_questions }}</span></div>
+        <div class="metric-row"><span class="metric-label">Coding completions</span><span class="metric-value">{{ stats.coding_completions }}</span></div>
+        <div class="metric-row"><span class="metric-label">Bookmarks</span><span class="metric-value">{{ stats.bookmarks }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-check2-square me-2 text-primary"></i>Applications by status</h5></div>
+      <div class="panel-body">
+        {% for status, count in stats.status_counts.items() %}
+          <div class="metric-row"><span class="metric-label">{{ status.value }}</span><span class="metric-value">{{ count }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-diagram-3 me-2 text-primary"></i>Students by branch</h5></div>
+      {% if stats.branch_counts %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Branch</th><th>Students</th><th>Share</th></tr></thead>
+            <tbody>
+              {% set total_students = stats.students or 1 %}
+              {% for branch, count in stats.branch_counts.items() %}
+                <tr>
+                  <td><span class="table-title">{{ branch }}</span></td>
+                  <td>{{ count }}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="max-width: 160px"><div class="progress-bar progress-blue" style="width: {{ (count * 100 / total_students)|round(0) }}%"></div></div>
+                      <span class="small text-muted">{{ (count * 100 / total_students)|round(0)|int }}%</span>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No branch data recorded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-header"><h5><i class="bi bi-briefcase me-2 text-primary"></i>Drives by status</h5></div>
+      <div class="panel-body">
+        {% for status, count in stats.drive_counts.items() %}
+          <div class="metric-row"><span class="metric-label"><span class="legend-dot" style="background: {{ '#059669' if status.value == 'Published' else ('#94a3b8' if status.value == 'Draft' else '#ef4444') }}"></span>{{ status.value }}</span><span class="metric-value">{{ count }}</span></div>
+        {% endfor %}
+        <div class="divider-soft"></div>
+        <div class="metric-row"><span class="metric-label">Notifications</span><span class="metric-value">{{ stats.notifications }}</span></div>
+        <div class="metric-row"><span class="metric-label">Resumes uploaded</span><span class="metric-value">{{ stats.resumes }}</span></div>
+        <div class="metric-row"><span class="metric-label">Coding questions</span><span class="metric-value">{{ stats.coding_questions }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    if (typeof Chart === 'undefined') return;
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#7b89a4';
+    const monthly = document.getElementById('monthlyChart');
+    if (monthly) {
+      new Chart(monthly, {
+        type: 'bar',
+        data: {
+          labels: {{ stats.monthly_labels|tojson }},
+          datasets: [{ label: 'Applications', data: {{ stats.monthly_values|tojson }}, backgroundColor: '#2563eb', borderRadius: 6, maxBarThickness: 46 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f8' } }, x: { grid: { display: false } } } }
+      });
+    }
+    const status = document.getElementById('statusChart');
+    if (status) {
+      new Chart(status, {
+        type: 'doughnut',
+        data: {
+          labels: {{ stats.status_counts.keys()|map(attribute='value')|list|tojson }},
+          datasets: [{ data: {{ stats.status_counts.values()|list|tojson }}, backgroundColor: ['#60a5fa', '#2563eb', '#a78bfa', '#2dd4bf', '#fbbf24', '#34d399', '#fb7185'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 8, usePointStyle: true, font: { size: 9 } } } } }
+      });
+    }
+  })();
+</script>
+{% endblock %}

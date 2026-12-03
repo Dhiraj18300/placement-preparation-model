@@ -1,0 +1,137 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, empty_state %}
+{% block title %}{{ user.full_name }} — Admin — PlacementPro{% endblock %}
+{% block page_title %}Student profile{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ user.full_name }} &middot; {{ user.email }}</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.students') }}"><i class="bi bi-arrow-left me-1"></i>All students</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('admin.student_edit', user_id=user.id) }}"><i class="bi bi-pencil me-1"></i>Edit account</a>
+  <form method="post" action="{{ url_for('admin.student_toggle', user_id=user.id) }}" data-confirm="{{ 'Deactivate' if user.is_active else 'Activate' }} this account?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-soft btn-sm {{ 'text-danger' if user.is_active else 'text-success' }}" type="submit"><i class="bi {{ 'bi-person-slash' if user.is_active else 'bi-person-check' }} me-1"></i>{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="profile-hero">
+        <span class="avatar avatar-lg">{{ user.full_name|initials }}</span>
+        <div class="min-w-0">
+          <h5 class="profile-name">{{ user.full_name }}</h5>
+          <div class="profile-meta">{{ user.email }}</div>
+          <div class="mt-1"><span class="badge {{ 'badge-soft-success' if user.is_active else 'badge-soft-danger' }}">{{ 'Active' if user.is_active else 'Deactivated' }}</span></div>
+        </div>
+      </div>
+      <div class="panel-body pt-0">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">USN</span><span class="value">{{ profile.usn if profile and profile.usn else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Phone</span><span class="value">{{ profile.phone if profile and profile.phone else '—' }}</span></div>
+          <div class="detail-row"><span class="label">College</span><span class="value">{{ profile.college_name if profile and profile.college_name else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Branch</span><span class="value">{{ profile.branch if profile and profile.branch else '—' }}</span></div>
+          <div class="detail-row"><span class="label">CGPA</span><span class="value">{{ profile.cgpa if profile and profile.cgpa is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">10th / 12th</span><span class="value">{{ profile.tenth_percentage if profile and profile.tenth_percentage is not none else '—' }} / {{ profile.twelfth_percentage if profile and profile.twelfth_percentage is not none else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Backlogs (active / previous)</span><span class="value">{{ profile.active_backlogs if profile else '—' }} / {{ profile.previous_backlogs if profile else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Graduation year</span><span class="value">{{ profile.graduation_year if profile and profile.graduation_year else '—' }}</span></div>
+          <div class="detail-row"><span class="label">Joined</span><span class="value">{{ user.created_at|datefmt }}</span></div>
+          <div class="detail-row"><span class="label">Last login</span><span class="value">{{ user.last_login_at|datetimefmt }}</span></div>
+        </div>
+        {% if profile and profile.active_resume %}
+          <div class="divider-soft"></div>
+          <a class="btn btn-primary btn-sm w-100" href="{{ url_for('student.download_resume', resume_id=profile.active_resume.id, portal='staff') }}"><i class="bi bi-download me-1"></i>Download active resume</a>
+        {% else %}
+          <div class="alert alert-warning small mt-3 mb-0">No active resume uploaded.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-tools me-2 text-primary"></i>Skills</h6></div>
+      <div class="panel-body">
+        {% if profile and profile.all_skill_names %}
+          <div class="section-title-sm">Technical</div>
+          <div class="skill-group mb-3">{% for skill in profile.technical_skills %}<span class="chip chip-blue">{{ skill }}</span>{% else %}<span class="small text-muted">None</span>{% endfor %}</div>
+          <div class="section-title-sm">Programming</div>
+          <div class="skill-group">{% for skill in profile.programming_languages %}<span class="chip">{{ skill }}</span>{% else %}<span class="small text-muted">None</span>{% endfor %}</div>
+        {% else %}
+          <div class="small text-muted">No skills recorded.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-shield-exclamation me-2 text-primary"></i>Account actions</h6></div>
+      <div class="panel-body d-grid gap-2">
+        <form method="post" action="{{ url_for('admin.student_reset_password', user_id=user.id) }}" data-confirm="Reset this student's password? A temporary password will be shown once.">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-soft btn-sm w-100" type="submit"><i class="bi bi-key me-1"></i>Reset password</button>
+        </form>
+        <a class="btn btn-soft btn-sm" href="mailto:{{ user.email }}"><i class="bi bi-envelope me-1"></i>Email student</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-send-check me-2 text-primary"></i>Applications</h5><span class="badge badge-soft-secondary">{{ applications|length }}</span></div>
+      {% if applications %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for application in applications %}
+                <tr>
+                  <td><span class="table-title">{{ application.drive.company.name }}</span></td>
+                  <td>{{ application.drive.job_role }}</td>
+                  <td class="text-muted">{{ application.applied_at|datefmt }}</td>
+                  <td>{{ status_badge(application.status) }}</td>
+                  <td class="text-end"><a class="btn btn-icon" href="{{ url_for('manage.application_detail', application_id=application.id) }}"><i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No applications submitted.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>Recent test attempts</h5></div>
+      {% if attempts %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Test</th><th>Category</th><th>Score</th><th>Status</th><th>Submitted</th><th class="text-end"></th></tr></thead>
+            <tbody>
+              {% for attempt in attempts %}
+                <tr>
+                  <td><span class="table-title">{{ attempt.test.title }}</span></td>
+                  <td><span class="category-pill">{{ attempt.test.category }}</span></td>
+                  <td>{{ attempt.score }}/{{ attempt.total_questions }}</td>
+                  <td><span class="badge badge-soft-{{ 'success' if attempt.status == 'Completed' else 'warning' }}">{{ attempt.status }}</span></td>
+                  <td class="text-muted">{{ attempt.submitted_at|datetimefmt }}</td>
+                  <td class="text-end">{% if attempt.is_completed %}<a class="btn btn-icon" href="{{ url_for('aptitude.result', attempt_id=attempt.id, portal='staff') }}"><i class="bi bi-arrow-up-right"></i></a>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No aptitude attempts recorded.</div>
+      {% endif %}
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-orange"><i class="bi bi-code-slash"></i></span><div><div class="stat-value">{{ coding_completed }}</div><div class="stat-label">Coding completed</div></div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-green"><i class="bi bi-check2-circle"></i></span><div><div class="stat-value">{{ applications|selectattr('status.value', 'equalto', 'Selected')|list|length }}</div><div class="stat-label">Selections</div></div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="panel panel-body d-flex align-items-center gap-3"><span class="icon-circle tone-blue"><i class="bi bi-person-check"></i></span><div><div class="stat-value">{{ profile.profile_completion if profile else 0 }}%</div><div class="stat-label">Profile complete</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

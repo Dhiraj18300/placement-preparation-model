@@ -1,0 +1,33 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}Create TPO — PlacementPro{% endblock %}
+{% block page_title %}Create TPO account{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Give a placement officer access to drives, applications, questions and announcements.</p>{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-person-plus me-2 text-primary"></i>New placement officer</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ field(form.full_name) }}
+          {{ field(form.email) }}
+          <div class="row">
+            <div class="col-md-6">
+              {{ field(form.password, help="At least 8 characters with upper, lower, number and symbol.") }}
+            </div>
+            <div class="col-md-6">{{ field(form.confirm_password) }}</div>
+          </div>
+          <div class="alert alert-info small"><i class="bi bi-shield-lock me-1"></i>Passwords are hashed before storage. Share the temporary password with the officer through a secure channel and ask them to change it after signing in.</div>
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-soft" href="{{ url_for('admin.tpos') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, empty_state, status_badge %}
+{% block title %}Student Dashboard — PlacementPro{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Welcome back, {{ current_user.full_name.split()[0] }}. Here is your placement preparation snapshot.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('placements.index') }}"><i class="bi bi-briefcase me-1"></i>Browse drives</a>
+  <a class="btn btn-soft btn-sm" href="{{ url_for('analytics.index') }}"><i class="bi bi-bar-chart-line me-1"></i>Analytics</a>
+{% endblock %}
+{% block content %}
+
+<div class="stat-grid mb-3">
+  {{ stat_card('Readiness score', (readiness.overall ~ '/100') if readiness.complete else '—', 'bi-speedometer2', 'blue', (readiness.strongest.label ~ ' is your strongest area') if readiness.complete and readiness.strongest else 'Complete all four components to unlock', url_for('analytics.index')) }}
+  {{ stat_card('Applications', application_count, 'bi-send-check', 'teal', selected_count ~ ' selected', url_for('student.applications')) }}
+  {{ stat_card('Eligible open drives', eligible_count, 'bi-check2-circle', 'green', open_drive_count ~ ' open drive(s) checked', url_for('placements.checker')) }}
+  {{ stat_card('Tests completed', test_stats.attempts, 'bi-lightbulb', 'purple', 'Average ' ~ test_stats.average ~ '%', url_for('aptitude.history')) }}
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="panel mb-3">
+      <div class="panel-header">
+        <div>
+          <h5><i class="bi bi-speedometer2 me-2 text-primary"></i>Placement readiness</h5>
+          <p class="text-muted">Weighted score across aptitude, logical reasoning, technical knowledge and coding.</p>
+        </div>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('analytics.index') }}">View analytics</a>
+      </div>
+      <div class="panel-body">
+        <div class="d-flex flex-column flex-md-row align-items-center gap-4">
+          <div class="readiness-ring" style="--value: {{ readiness.overall if readiness.complete else 0 }}; --ring-color: {{ '#059669' if readiness.complete and readiness.overall >= 70 else ('#ea580c' if readiness.complete and readiness.overall < 50 else '#2563eb') }}">
+            <div class="ring-inner">
+              <b>{{ readiness.overall if readiness.complete else '—' }}</b>
+              <span>{{ 'Readiness' if readiness.complete else 'Incomplete' }}</span>
+            </div>
+          </div>
+          <div class="flex-grow-1 w-100">
+            {% if not readiness.complete %}
+              <div class="alert alert-warning mb-3">
+                <i class="bi bi-info-circle me-1"></i>
+                Your readiness score is not calculated yet. Add data for:
+                <strong>{{ readiness.missing_components|join(', ') }}</strong>.
+              </div>
+            {% elif readiness.weakest %}
+              <div class="soft-note mb-3">
+                <strong>Focus area:</strong> {{ readiness.weakest.label }} ({{ readiness.weakest.score }}%).
+                {{ readiness.suggestions[0] if readiness.suggestions else 'Keep practising consistently.' }}
+              </div>
+            {% endif %}
+            {% for component in readiness.components %}
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="small fw-semibold text-secondary"><i class="bi {{ component.icon }} me-1"></i>{{ component.label }} <span class="text-muted fw-normal">({{ component.weight }}%)</span></span>
+                  <span class="small fw-bold">{{ component.score ~ '%' if component.has_data else 'No data' }}</span>
+                </div>
+                <div class="progress progress-soft">
+                  <div class="progress-bar {{ 'progress-green' if component.has_data and component.score >= 70 else ('progress-orange' if component.has_data and component.score < 50 else 'progress-blue') }}" style="width: {{ component.score or 0 }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header">
+        <div>
+          <h5><i class="bi bi-briefcase me-2 text-primary"></i>Open drives you can apply to</h5>
+          <p class="text-muted">Eligibility is checked against your saved academic profile.</p>
+        </div>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('placements.checker') }}">Eligibility checker</a>
+      </div>
+      {% if eligible_drives %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company &amp; role</th><th>Package</th><th>Deadline</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for drive, result in eligible_drives %}
+                <tr>
+                  <td>
+                    <div class="person-cell">
+                      <span class="company-logo">{{ drive.company.name[:2]|upper }}</span>
+                      <div>
+                        <div class="table-title">{{ drive.job_role }}</div>
+                        <div class="table-sub">{{ drive.company.name }} &middot; {{ drive.location or 'Multiple locations' }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="fw-semibold">{{ drive.package_label }}</span></td>
+                  <td>
+                    <span class="deadline-pill {{ 'urgent' if drive.days_left <= 3 }}"><i class="bi bi-clock"></i>{{ drive.application_deadline|datefmt }}</span>
+                    <div class="table-sub">{{ drive.days_left }} day(s) left</div>
+                  </td>
+                  <td class="text-end"><a class="btn btn-primary btn-sm" href="{{ url_for('placements.detail', drive_id=drive.id) }}">View &amp; apply</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state('bi-briefcase', 'No eligible open drives right now', 'Complete your profile and check back soon. New drives are published throughout the placement season.', url_for('placements.index'), 'Browse all drives') }}
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div><h5><i class="bi bi-send-check me-2 text-primary"></i>Recent applications</h5></div>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('student.applications') }}">View all</a>
+      </div>
+      {% if applications %}
+        <div class="table-responsive">
+          <table class="table table-modern">
+            <thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {% for application in applications %}
+                <tr>
+                  <td><span class="table-title">{{ application.drive.company.name }}</span></td>
+                  <td>{{ application.drive.job_role }}</td>
+                  <td class="text-muted">{{ application.applied_at|datefmt }}</td>
+                  <td>{{ status_badge(application.status) }}</td>
+                  <td class="text-end"><a class="btn btn-icon" href="{{ url_for('student.application_detail', application_id=application.id) }}" title="View application"><i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state('bi-send', 'No applications yet', 'Once you apply to an eligible drive, its progress will appear here.') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-person-check me-2 text-primary"></i>Profile completion</h5></div>
+      <div class="panel-body">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="small text-muted">Completed</span>
+          <span class="fw-bold">{{ profile_completion }}%</span>
+        </div>
+        <div class="progress mb-3"><div class="progress-bar progress-blue" style="width: {{ profile_completion }}%"></div></div>
+        {% if profile.missing_profile_fields %}
+          <div class="section-title-sm">Still missing</div>
+          <div class="d-flex flex-wrap gap-1 mb-3">
+            {% for field in profile.missing_profile_fields[:6] %}
+              <span class="chip chip-red"><i class="bi bi-exclamation-circle"></i>{{ field }}</span>
+            {% endfor %}
+            {% if profile.missing_profile_fields|length > 6 %}<span class="chip">+{{ profile.missing_profile_fields|length - 6 }} more</span>{% endif %}
+          </div>
+        {% else %}
+          <div class="alert alert-success py-2 small"><i class="bi bi-check2-circle me-1"></i>Your profile is complete.</div>
+        {% endif %}
+        <div class="d-grid gap-2">
+          <a class="btn btn-primary btn-sm" href="{{ url_for('student.profile') }}">Update profile</a>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('student.resume') }}">Manage resume</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-lightning-charge me-2 text-primary"></i>Quick actions</h5></div>
+      <div class="panel-body">
+        <div class="quick-grid" style="grid-template-columns: 1fr">
+          <a class="quick-card" href="{{ url_for('aptitude.index') }}">
+            <span class="quick-icon tone-purple"><i class="bi bi-lightbulb"></i></span>
+            <div><strong>Take an aptitude test</strong><small>Timed practice with instant results</small></div>
+          </a>
+          <a class="quick-card" href="{{ url_for('coding.index') }}">
+            <span class="quick-icon tone-orange"><i class="bi bi-code-slash"></i></span>
+            <div><strong>Practise coding</strong><small>{{ readiness.coding.completed }} of {{ readiness.coding.total }} completed</small></div>
+          </a>
+          <a class="quick-card" href="{{ url_for('student.notifications') }}">
+            <span class="quick-icon tone-blue"><i class="bi bi-bell"></i></span>
+            <div><strong>Notifications</strong><small>{{ unread_notifications }} unread update(s)</small></div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mb-3">
+      <div class="panel-header"><h5><i class="bi bi-clock-history me-2 text-primary"></i>Recent tests</h5></div>
+      {% if recent_attempts %}
+        <div class="panel-body-tight">
+          <ul class="list-clean">
+            {% for attempt in recent_attempts %}
+              <li>
+                <span class="icon-circle" style="width: 34px; height: 34px; font-size: .85rem"><i class="bi bi-journal-check"></i></span>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-semibold text-truncate">{{ attempt.test.title }}</div>
+                  <div class="table-sub">{{ attempt.submitted_at|datetimefmt }} &middot; {{ attempt.percentage_value }}%</div>
+                </div>
+                <a class="btn btn-icon" href="{{ url_for('aptitude.result', attempt_id=attempt.id) }}" title="View result"><i class="bi bi-arrow-up-right"></i></a>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No completed tests yet. <a href="{{ url_for('aptitude.index') }}">Start one</a>.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-bell me-2 text-primary"></i>Latest notifications</h5></div>
+      {% if notifications %}
+        <div class="panel-body-tight">
+          <ul class="list-clean">
+            {% for notification in notifications %}
+              <li>
+                <span class="icon-circle" style="width: 34px; height: 34px; font-size: .85rem"><i class="bi {{ 'bi-megaphone' if notification.category == 'Announcement' else ('bi-calendar-event' if notification.category == 'Placement Drive' else 'bi-info-circle') }}"></i></span>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="small fw-semibold text-truncate">{{ notification.title }}</div>
+                  <div class="table-sub text-truncate">{{ notification.message }}</div>
+                </div>
+                {% if not notification.is_read %}<span class="badge badge-soft-primary">New</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <div class="panel-body small text-muted">No notifications yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

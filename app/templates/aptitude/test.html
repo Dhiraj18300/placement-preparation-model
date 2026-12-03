@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ attempt.test.title }} — Aptitude Test{% endblock %}
+{% block body_class %}bg-light{% endblock %}
+{% block body %}
+<div class="test-header">
+  <div class="container d-flex align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      <span class="brand brand-dark d-none d-sm-flex">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="32" height="32">
+      </span>
+      <div class="min-w-0">
+        <div class="fw-bold text-truncate">{{ attempt.test.title }}</div>
+        <div class="small text-muted">{{ attempt.test.category }} &middot; {{ questions|length }} questions &middot; {{ attempt.test.duration_minutes }} minutes</div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 gap-sm-3">
+      <span class="d-none d-md-inline text-muted small">Answered <b id="answeredCount">0</b>/{{ questions|length }}</span>
+      <div class="test-timer" id="timer" data-seconds="{{ remaining_seconds }}" aria-live="polite">
+        <i class="bi bi-stopwatch me-1"></i><span id="timerValue">--:--</span>
+      </div>
+      <button class="btn btn-primary btn-sm" type="submit" form="testForm" id="submitTop">Submit test</button>
+    </div>
+  </div>
+  <div class="test-progress-bar progress">
+    <div class="progress-bar progress-blue" id="testProgress" style="width: 0%"></div>
+  </div>
+</div>
+
+<div class="container py-4" style="max-width: 960px">
+  <div class="alert alert-info d-flex align-items-start gap-2">
+    <i class="bi bi-shield-check fs-5"></i>
+    <div class="small">
+      <strong>Your test is running.</strong> The timer is enforced by the server and the test submits automatically when time runs out.
+      Answers are evaluated on submission; correct answers are not sent to this page.
+    </div>
+  </div>
+
+  {% include "_flash.html" %}
+
+  <form method="post" action="{{ url_for('aptitude.submit_test', attempt_id=attempt.id) }}" id="testForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for question in questions %}
+      <div class="question-block" id="question-{{ loop.index }}">
+        <div class="d-flex align-items-start gap-2">
+          <span class="question-number">{{ loop.index }}</span>
+          <div class="flex-grow-1">
+            <div class="question-text mb-1">{{ question.text }}</div>
+            <div class="small text-muted">Choose one answer.</div>
+            <div class="option-list">
+              {% for key, text in question.options.items() %}
+                <label class="option-label">
+                  <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="{{ key }}">
+                  <span class="option-key">{{ key }}.</span>
+                  <span>{{ text }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="panel">
+      <div class="panel-body d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+        <div class="small text-muted">
+          <i class="bi bi-info-circle me-1"></i>Unanswered questions are marked incorrect. You can review everything after submitting.
+        </div>
+        <button class="btn btn-primary" type="submit" id="submitBottom"><i class="bi bi-send-check me-1"></i>Submit and evaluate</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const form = document.getElementById('testForm');
+    const timer = document.getElementById('timer');
+    const timerValue = document.getElementById('timerValue');
+    const answeredCount = document.getElementById('answeredCount');
+    const progress = document.getElementById('testProgress');
+    const total = {{ questions|length }};
+    let remaining = parseInt(timer.dataset.seconds, 10) || 0;
+    let submitted = false;
+
+    function renderTimer() {
+      const minutes = Math.floor(remaining / 60);
+      const seconds = remaining % 60;
+      timerValue.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+      timer.classList.toggle('warning', remaining <= 300 && remaining > 60);
+      timer.classList.toggle('danger', remaining <= 60);
+    }
+
+    function updateAnswered() {
+      const answered = form.querySelectorAll('input[type="radio"]:checked').length;
+      answeredCount.textContent = answered;
+      progress.style.width = total ? ((answered / total) * 100).toFixed(1) + '%' : '0%';
+    }
+
+    function autoSubmit() {
+      if (submitted) return;
+      submitted = true;
+      window.onbeforeunload = null;
+      const button = document.getElementById('submitBottom');
+      if (button) { button.disabled = true; button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting…'; }
+      form.submit();
+    }
+
+    form.addEventListener('change', updateAnswered);
+    form.addEventListener('submit', function () {
+      submitted = true;
+      window.onbeforeunload = null;
+      const bottom = document.getElementById('submitBottom');
+      if (bottom) { bottom.disabled = true; bottom.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting…'; }
+    });
+
+    window.addEventListener('beforeunload', function (event) {
+      if (!submitted) { event.preventDefault(); event.returnValue = ''; }
+    });
+
+    renderTimer();
+    updateAnswered();
+    const interval = setInterval(function () {
+      remaining -= 1;
+      if (remaining <= 0) {
+        remaining = 0;
+        renderTimer();
+        clearInterval(interval);
+        autoSubmit();
+        return;
+      }
+      renderTimer();
+    }, 1000);
+  })();
+</script>
+{% endblock %}

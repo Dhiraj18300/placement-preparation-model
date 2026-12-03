@@ -1,0 +1,52 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Notifications — PlacementPro{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Drive announcements, deadline reminders, application updates, tests and coding practice alerts.</p>{% endblock %}
+{% block page_actions %}
+  {% if unread_notifications %}
+    <form method="post" action="{{ url_for('student.read_all_notifications') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i>Mark all read</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-header">
+    <div><h5><i class="bi bi-bell me-2 text-primary"></i>Inbox</h5><p class="text-muted">{{ notifications|length }} notification(s) &middot; {{ unread_notifications }} unread.</p></div>
+  </div>
+  {% if notifications %}
+    <div class="panel-body">
+      {% for notification in notifications %}
+        <div class="d-flex gap-3 py-3 {{ 'border-bottom' if not loop.last }}" style="{{ 'background: #f8fbff; border-radius: 10px; padding-left: .75rem; padding-right: .75rem;' if not notification.is_read }}">
+          <span class="icon-circle tone-{{ 'blue' if notification.category in ['Placement Drive', 'Announcement'] else ('orange' if notification.category == 'Deadline' else ('purple' if notification.category == 'Aptitude Test' else ('teal' if notification.category == 'Coding Practice' else 'green'))) }}">
+            <i class="bi {{ 'bi-megaphone' if notification.category == 'Announcement' else ('bi-calendar-event' if notification.category == 'Placement Drive' else ('bi-alarm' if notification.category == 'Deadline' else ('bi-lightbulb' if notification.category == 'Aptitude Test' else ('bi-code-slash' if notification.category == 'Coding Practice' else 'bi-send-check')))) }}"></i>
+          </span>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="fw-bold small">{{ notification.title }}</span>
+              {% if not notification.is_read %}<span class="badge badge-soft-primary">Unread</span>{% endif %}
+              <span class="chip">{{ notification.category }}</span>
+            </div>
+            <p class="small text-secondary mb-1 mt-1">{{ notification.message }}</p>
+            <div class="table-sub">{{ notification.created_at|datetimefmt }}{% if notification.read_at %} &middot; read {{ notification.read_at|datetimefmt }}{% endif %}</div>
+          </div>
+          <div class="d-flex align-items-start gap-1">
+            {% if notification.link %}
+              <a class="btn btn-soft btn-sm" href="{{ url_for('student.open_notification', notification_id=notification.id) }}">Open</a>
+            {% elif not notification.is_read %}
+              <form method="post" action="{{ url_for('student.read_notification', notification_id=notification.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-soft btn-sm" type="submit">Mark read</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty_state('bi-bell-slash', 'Your inbox is empty', 'Placement drives, application updates and preparation reminders will appear here.') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a class="brand brand-light" href="{{ dashboard_url }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
+      <span>Placement<span class="brand-accent">Pro</span></span>
+    </a>
+    <button class="btn btn-sm text-white-50 d-lg-none ms-auto" id="sidebarClose" type="button" aria-label="Close">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-role">
+    <span class="role-dot"></span>
+    {{ current_user.role_label }} workspace
+  </div>
+
+  <nav class="sidebar-nav">
+    {% if current_user.role.value == 'student' %}
+      <div class="nav-section-title">Overview</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'student.profile' }}" href="{{ url_for('student.profile') }}"><i class="bi bi-person-badge"></i>My Profile</a>
+      <div class="nav-section-title">Opportunities</div>
+      <a class="nav-link {{ 'active' if request.endpoint in ['placements.index','placements.detail'] }}" href="{{ url_for('placements.index') }}"><i class="bi bi-briefcase"></i>Placement Drives</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['placements.checker','placements.eligibility'] }}" href="{{ url_for('placements.checker') }}"><i class="bi bi-check2-circle"></i>Eligibility Checker</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['student.applications','student.application_detail'] }}" href="{{ url_for('student.applications') }}"><i class="bi bi-send-check"></i>My Applications</a>
+      <div class="nav-section-title">Preparation</div>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('aptitude.') }}" href="{{ url_for('aptitude.index') }}"><i class="bi bi-lightbulb"></i>Aptitude Practice</a>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('coding.') }}" href="{{ url_for('coding.index') }}"><i class="bi bi-code-slash"></i>Coding Practice</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'analytics.index' }}" href="{{ url_for('analytics.index') }}"><i class="bi bi-bar-chart-line"></i>Performance Analytics</a>
+      <div class="nav-section-title">Account</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'student.resume' }}" href="{{ url_for('student.resume') }}"><i class="bi bi-file-earmark-person"></i>Resume</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'student.notifications' }}" href="{{ url_for('student.notifications') }}"><i class="bi bi-bell"></i>Notifications
+        {% if unread_notifications %}<span class="nav-count">{{ unread_notifications }}</span>{% endif %}
+      </a>
+    {% elif current_user.role.value == 'tpo' %}
+      <div class="nav-section-title">Overview</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'tpo.dashboard' }}" href="{{ url_for('tpo.dashboard') }}"><i class="bi bi-grid-1x2"></i>TPO Dashboard</a>
+      <div class="nav-section-title">Placement Management</div>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('manage.company') }}" href="{{ url_for('manage.companies') }}"><i class="bi bi-buildings"></i>Companies</a>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('manage.drive') }}" href="{{ url_for('manage.drives') }}"><i class="bi bi-briefcase"></i>Placement Drives</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.applications','manage.application_detail'] }}" href="{{ url_for('manage.applications') }}"><i class="bi bi-send-check"></i>Applications</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.students','manage.student_profile'] }}" href="{{ url_for('manage.students') }}"><i class="bi bi-people"></i>Students</a>
+      <div class="nav-section-title">Question Bank</div>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.questions','manage.question_new','manage.question_edit'] }}" href="{{ url_for('manage.questions') }}"><i class="bi bi-patch-question"></i>Aptitude Questions</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.tests','manage.test_new','manage.test_edit'] }}" href="{{ url_for('manage.tests') }}"><i class="bi bi-journal-check"></i>Aptitude Tests</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.coding_questions','manage.coding_question_new','manage.coding_question_edit'] }}" href="{{ url_for('manage.coding_questions') }}"><i class="bi bi-code-square"></i>Coding Questions</a>
+      <div class="nav-section-title">Communication</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'manage.notifications' }}" href="{{ url_for('manage.notifications') }}"><i class="bi bi-megaphone"></i>Notifications</a>
+    {% else %}
+      <div class="nav-section-title">Overview</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i>Admin Dashboard</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.statistics' }}" href="{{ url_for('admin.statistics') }}"><i class="bi bi-graph-up-arrow"></i>System Statistics</a>
+      <div class="nav-section-title">User Management</div>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin.student') }}" href="{{ url_for('admin.students') }}"><i class="bi bi-mortarboard"></i>Students</a>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('admin.tpo') }}" href="{{ url_for('admin.tpos') }}"><i class="bi bi-person-workspace"></i>TPO Accounts</a>
+      <div class="nav-section-title">Placement Management</div>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('manage.company') }}" href="{{ url_for('manage.companies') }}"><i class="bi bi-buildings"></i>Companies</a>
+      <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('manage.drive') }}" href="{{ url_for('manage.drives') }}"><i class="bi bi-briefcase"></i>Placement Drives</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.applications','manage.application_detail'] }}" href="{{ url_for('manage.applications') }}"><i class="bi bi-send-check"></i>Applications</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'admin.test_results' }}" href="{{ url_for('admin.test_results') }}"><i class="bi bi-clipboard-data"></i>Test Results</a>
+      <div class="nav-section-title">Question Bank</div>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.questions','manage.question_new','manage.question_edit'] }}" href="{{ url_for('manage.questions') }}"><i class="bi bi-patch-question"></i>Aptitude Questions</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.tests','manage.test_new','manage.test_edit'] }}" href="{{ url_for('manage.tests') }}"><i class="bi bi-journal-check"></i>Aptitude Tests</a>
+      <a class="nav-link {{ 'active' if request.endpoint in ['manage.coding_questions','manage.coding_question_new','manage.coding_question_edit'] }}" href="{{ url_for('manage.coding_questions') }}"><i class="bi bi-code-square"></i>Coding Questions</a>
+      <div class="nav-section-title">Communication</div>
+      <a class="nav-link {{ 'active' if request.endpoint == 'manage.notifications' }}" href="{{ url_for('manage.notifications') }}"><i class="bi bi-megaphone"></i>Notifications</a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="d-flex align-items-center gap-2">
+      <span class="avatar avatar-sm">{{ current_user.full_name|initials }}</span>
+      <div class="min-w-0 flex-grow-1">
+        <div class="sidebar-user-name text-truncate">{{ current_user.full_name }}</div>
+        <div class="sidebar-user-email text-truncate">{{ current_user.email }}</div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout', portal=current_portal) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-icon btn-icon-light" type="submit" title="Sign out of this workspace"><i class="bi bi-box-arrow-right"></i></button>
+      </form>
+    </div>
+  </div>
+</aside>

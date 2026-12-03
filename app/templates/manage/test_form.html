@@ -1,0 +1,91 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import field, form_errors %}
+{% block title %}{{ 'Edit test' if test else 'Create test' }} — PlacementPro{% endblock %}
+{% block page_title %}{{ 'Edit aptitude test' if test else 'Create aptitude test' }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">Pick a category, duration and the active questions students will answer.</p>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-header"><h5><i class="bi bi-journal-check me-2 text-primary"></i>Test settings</h5></div>
+      <div class="panel-body">
+        {{ form_errors(form) }}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-8">{{ field(form.title, placeholder="e.g. Quantitative Aptitude — Set 1") }}</div>
+            <div class="col-md-4">{{ field(form.duration_minutes) }}</div>
+            <div class="col-md-8">{{ field(form.category) }}</div>
+            <div class="col-md-4 d-flex align-items-end pb-3">{{ field(form.is_active) }}</div>
+          </div>
+          {{ field(form.description, placeholder="What this test covers and how it is scored") }}
+
+          <div class="form-section">
+            <div class="form-section-title"><i class="bi bi-list-check"></i>Select questions</div>
+            <div class="soft-note small mb-3"><i class="bi bi-info-circle me-1"></i>All selected questions must belong to the chosen category. Questions are hidden when their category does not match.</div>
+            {% for question in questions %}
+              <div class="form-check question-choice mb-2" data-category="{{ question.category }}">
+                <input class="form-check-input" type="checkbox" name="question_ids" value="{{ question.id }}" id="question-{{ question.id }}" {{ 'checked' if question.id in (form.question_ids.data or []) }}>
+                <label class="form-check-label" for="question-{{ question.id }}">
+                  <span class="fw-semibold">[{{ question.category }}]</span> {{ question.question_text|truncate(120) }}
+                  <span class="badge badge-soft-secondary ms-1">{{ question.difficulty }}</span>
+                </label>
+              </div>
+            {% else %}
+              <div class="alert alert-warning mb-0">No active questions available. <a href="{{ url_for('manage.question_new') }}">Add a question</a> first.</div>
+            {% endfor %}
+            {% for error in form.question_ids.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-soft" href="{{ url_for('manage.tests') }}">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3">
+      <div class="panel-header"><h6><i class="bi bi-lightbulb me-2 text-primary"></i>Test design tips</h6></div>
+      <div class="panel-body small text-muted">
+        <ul class="ps-3 mb-0">
+          <li>Keep a 1–1.5 minute per question pace.</li>
+          <li>Mix Easy and Medium questions for short tests.</li>
+          <li>Use one category per test so scores feed the right readiness component.</li>
+          <li>Add explanations so students can learn from the review.</li>
+        </ul>
+      </div>
+    </div>
+    {% if test and test.attempts %}
+      <div class="alert alert-warning"><i class="bi bi-lock me-1"></i>This test already has attempts and cannot be edited or deleted. Deactivate it and create a new version instead.</div>
+    {% endif %}
+    <div class="help-panel">
+      <h6><i class="bi bi-shield-check me-1"></i>Scoring</h6>
+      <p class="mb-0">Each correct answer earns one mark. There is no negative marking. Overtime submissions are marked expired but still scored on received answers.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const category = document.getElementById('category');
+    const choices = document.querySelectorAll('.question-choice');
+    if (!category || !choices.length) return;
+    function filterQuestions() {
+      choices.forEach(function (choice) {
+        const matches = choice.dataset.category === category.value;
+        choice.classList.toggle('d-none', !matches);
+        if (!matches) {
+          const input = choice.querySelector('input[type="checkbox"]');
+          if (input) input.checked = false;
+        }
+      });
+    }
+    category.addEventListener('change', filterQuestions);
+    filterQuestions();
+  })();
+</script>
+{% endblock %}

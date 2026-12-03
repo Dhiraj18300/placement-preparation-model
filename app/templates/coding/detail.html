@@ -1,0 +1,99 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import difficulty_badge %}
+{% block title %}{{ question.title }} — Coding Practice{% endblock %}
+{% block page_title %}Coding problem{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ question.topic }} &middot; {{ question.difficulty }}. Practise externally, then track completion here.</p>{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-soft btn-sm" href="{{ url_for('coding.index') }}"><i class="bi bi-arrow-left me-1"></i>All problems</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="panel code-detail">
+      <div class="panel-body">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="mb-1">{{ question.title }}</h2>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <span class="category-pill">{{ question.topic }}</span>
+              {{ difficulty_badge(question.difficulty) }}
+              {% if is_completed %}<span class="chip chip-green"><i class="bi bi-check2"></i>Completed</span>{% endif %}
+              {% if is_bookmarked %}<span class="chip chip-blue"><i class="bi bi-bookmark-fill"></i>Bookmarked</span>{% endif %}
+            </div>
+          </div>
+          {% if question.practice_url %}
+            <a class="btn btn-primary btn-sm" href="{{ question.practice_url }}" target="_blank" rel="noopener noreferrer">Practice externally <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+          {% endif %}
+        </div>
+
+        <div class="problem-body">{{ question.description|nl2br }}</div>
+
+        <div class="divider-soft"></div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="section-title-sm">Input format</div>
+            <div class="small text-secondary">{{ question.input_format|default('Not specified.', true)|nl2br }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="section-title-sm">Output format</div>
+            <div class="small text-secondary">{{ question.output_format|default('Not specified.', true)|nl2br }}</div>
+          </div>
+        </div>
+
+        {% if question.sample_input or question.sample_output %}
+          <div class="section-title-sm mt-4">Sample</div>
+          <div class="sample-grid">
+            <div>
+              <div class="small text-muted mb-1">Sample input</div>
+              <pre class="pre-block mb-0">{{ question.sample_input|default('—', true) }}</pre>
+            </div>
+            <div>
+              <div class="small text-muted mb-1">Sample output</div>
+              <pre class="pre-block mb-0">{{ question.sample_output|default('—', true) }}</pre>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="panel mb-3 sticky-sidebar">
+      <div class="panel-header"><h5><i class="bi bi-check2-square me-2 text-primary"></i>Track this problem</h5></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('coding.toggle_complete', question_id=question.id) }}" class="mb-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn {{ 'btn-soft' if is_completed else 'btn-primary' }} w-100" type="submit">
+            <i class="bi {{ 'bi-arrow-counterclockwise' if is_completed else 'bi-check2-circle' }} me-1"></i>{{ 'Mark as not completed' if is_completed else 'Mark as completed' }}
+          </button>
+        </form>
+        <form method="post" action="{{ url_for('coding.toggle_bookmark', question_id=question.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-soft w-100" type="submit">
+            <i class="bi {{ 'bi-bookmark-dash' if is_bookmarked else 'bi-bookmark-plus' }} me-1"></i>{{ 'Remove bookmark' if is_bookmarked else 'Bookmark for later' }}
+          </button>
+        </form>
+        {% if question.practice_url %}
+          <div class="divider-soft"></div>
+          <a class="btn btn-outline-primary w-100" href="{{ question.practice_url }}" target="_blank" rel="noopener noreferrer">Open practice platform <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h6><i class="bi bi-info-circle me-2 text-primary"></i>About this problem</h6></div>
+      <div class="panel-body">
+        <div class="detail-list">
+          <div class="detail-row"><span class="label">Topic</span><span class="value">{{ question.topic }}</span></div>
+          <div class="detail-row"><span class="label">Difficulty</span><span class="value">{{ question.difficulty }}</span></div>
+          <div class="detail-row"><span class="label">Completed</span><span class="value">{{ 'Yes' if is_completed else 'No' }}</span></div>
+          <div class="detail-row"><span class="label">Bookmarked</span><span class="value">{{ 'Yes' if is_bookmarked else 'No' }}</span></div>
+        </div>
+        <div class="soft-note mt-3 small">This portal does not execute code. Use the external practice link, then mark the problem complete when you have solved and understood it.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
