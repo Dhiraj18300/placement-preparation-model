@@ -10,6 +10,7 @@ ATTEMPT_EXPIRED = "Expired"
 
 
 class Test(TimestampMixin, db.Model):
+    __test__ = False
     __tablename__ = "tests"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -70,6 +71,7 @@ class TestQuestion(db.Model):
 
 
 class TestAttempt(db.Model):
+    __test__ = False
     __tablename__ = "test_attempts"
     __table_args__ = (
         db.Index("ix_attempts_student_status", "student_id", "status"),
